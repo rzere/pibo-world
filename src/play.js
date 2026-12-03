@@ -41,8 +41,9 @@ export async function startGame(entry) {
     name: entry.nickname,
     char: entry.char || "pibo",
     title: entry.worldTitle,
+    classJoin: entry.role !== "guest",
   });
-  startClassPulse();
+  if (entry.role !== "guest") startClassPulse();
   document.documentElement.classList.add("playing");
   window.pibo = game;
 }

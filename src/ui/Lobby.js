@@ -183,7 +183,7 @@ export class Lobby {
    * Skip the free-world form. A signed-in student already belongs to one class.
    * `title` is the class name shown on the bar. `world` is the join code.
    */
-  enter({ world, name, char, title }) {
+  enter({ world, name, char, title, classJoin = true }) {
     const worldName = cleanWorldName(world) || randomWorldName();
     this._pick(char || this.profile.char || "pibo");
     const playerName = String(name || "").trim().slice(0, 16) || this._defaultName();
@@ -191,7 +191,7 @@ export class Lobby {
     saveProfile(this.profile);
     this.world = worldName;
     this.worldTitle = String(title || "").trim() || worldName;
-    this.classJoin = true;
+    this.classJoin = classJoin !== false;
     const url = new URL(location.href);
     url.searchParams.set("w", worldName);
     url.searchParams.delete("code");

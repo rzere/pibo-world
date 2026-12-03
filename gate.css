@@ -102,6 +102,12 @@ html:not(.playing) #ui { visibility: hidden; }
   background: #ef7d5a;
 }
 
+.gate-choice-guest {
+  grid-column: 1 / -1;
+  min-height: 56px;
+  background: #fff8ef;
+}
+
 .gate-choice:hover { transform: translateY(-2px); }
 .gate-choice:active { transform: translateY(0); }
 .gate-choice:focus-visible,

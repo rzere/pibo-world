@@ -38,6 +38,7 @@ class Gate {
   bindHome() {
     document.getElementById("gate-teacher")?.addEventListener("click", () => this.teacherSignin());
     document.getElementById("gate-student")?.addEventListener("click", () => this.studentSignin());
+    document.getElementById("gate-guest")?.addEventListener("click", () => this.lookAround());
   }
 
   home() {
@@ -49,6 +50,7 @@ class Gate {
       <div class="gate-choices">
         <button type="button" id="gate-teacher" class="gate-choice">I am a teacher</button>
         <button type="button" id="gate-student" class="gate-choice gate-choice-student">I am a student</button>
+        <button type="button" id="gate-guest" class="gate-choice gate-choice-guest">Play without an account</button>
       </div>`;
     this.bindHome();
   }
@@ -129,6 +131,49 @@ class Gate {
         location.href = "/teacher/";
       },
     });
+  }
+
+  lookAround() {
+    const params = new URLSearchParams(location.search);
+    const worldCode = params.get("w") || "demo";
+    const buttons = CHARACTERS.map((character) => `
+      <button type="button" class="gate-char${character.id === this.char ? " on" : ""}" data-char="${character.id}">
+        <img src="${character.thumb}" alt="" />
+        <span>${escapeHtml(character.label)}</span>
+      </button>`).join("");
+    this.card.innerHTML = `
+      <img class="gate-pot" src="assets/pibo/pibo-thumb.png" alt="" />
+      <p class="gate-kicker">Just visiting</p>
+      <h1>Look around</h1>
+      <p class="gate-copy">No account. Pick a name and who you want to be. Anyone who uses this door lands on the same demo island.</p>
+      <label class="gate-label" for="guest-name">Your name</label>
+      <input class="gate-input" id="guest-name" name="guest-name" type="text" maxlength="16" autocomplete="nickname" placeholder="Guest" />
+      <div class="gate-chars">${buttons}</div>
+      <button type="button" class="gate-go" id="gate-play">Play</button>
+      <div class="gate-links">
+        <button type="button" class="gate-link" id="gate-back">Back</button>
+      </div>`;
+    this.card.querySelectorAll("[data-char]").forEach((button) => {
+      button.addEventListener("click", () => {
+        this.char = button.getAttribute("data-char");
+        this.card.querySelectorAll("[data-char]").forEach((item) => item.classList.toggle("on", item === button));
+      });
+    });
+    this.card.querySelector("#gate-back").addEventListener("click", () => this.home());
+    this.card.querySelector("#gate-play").addEventListener("click", () => {
+      const name = this.card.querySelector("#guest-name").value.trim().slice(0, 16) || "Guest";
+      const play = this.card.querySelector("#gate-play");
+      play.disabled = true;
+      play.textContent = "Opening the island…";
+      this.resolve({
+        role: "guest",
+        nickname: name,
+        worldCode,
+        worldTitle: "Demo island",
+        char: this.char,
+      });
+    });
+    this.card.querySelector("#guest-name")?.focus();
   }
 
   studentSignin() {
