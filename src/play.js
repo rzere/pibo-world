@@ -3,6 +3,7 @@ import { UI } from "./ui/UI.js";
 import { Lobby } from "./ui/Lobby.js";
 import { Multiplayer } from "./net/Multiplayer.js";
 import { startClassPulse } from "./class/report.js";
+import { QuestDirector } from "./systems/QuestDirector.js";
 
 /**
  * Starts the island after a student has signed in.
@@ -44,6 +45,8 @@ export async function startGame(entry) {
     classJoin: entry.role !== "guest",
   });
   if (entry.role !== "guest") startClassPulse();
+  game.quests = new QuestDirector(game, { signedIn: entry.role === "student" });
+  game.quests.start();
   document.documentElement.classList.add("playing");
   window.pibo = game;
 }

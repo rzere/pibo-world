@@ -3148,3 +3148,202 @@ html.phone-landscape .npc-log { height: 96px; }
 @media (prefers-reduced-motion: reduce) {
   .npc-chat { animation: none; }
 }
+
+/* Quest goals. Pictures only — the teacher desk is where the words live. */
+#ui > .quest-layer { pointer-events: none; }
+.quest-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 47;
+  pointer-events: none;
+}
+.quest-layer.is-quiet .quest-hud,
+.quest-layer.is-quiet .quest-pointer { visibility: hidden; }
+.quest-hud {
+  position: absolute;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.quest-bank {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 72px;
+  padding: 0 8px 0 6px;
+  border: 3px solid #5c4a3e;
+  border-radius: 999px;
+  background: rgba(255, 248, 238, 0.94);
+  box-shadow: 0 6px 16px rgba(40, 30, 20, 0.18);
+}
+.quest-bank.is-empty { display: none; }
+.quest-bank .quest-star { width: 18px; height: 18px; display: block; }
+.quest-chips { display: flex; gap: 8px; }
+.quest-chip {
+  width: 72px;
+  height: 72px;
+  padding: 4px;
+  border: 3px solid #5c4a3e;
+  border-radius: 50%;
+  background: rgba(255, 248, 238, 0.94);
+  box-shadow: 0 6px 16px rgba(40, 30, 20, 0.18);
+  display: grid;
+  place-items: center;
+}
+.quest-chip.is-aimed { box-shadow: 0 0 0 4px #ffe08a, 0 6px 16px rgba(40, 30, 20, 0.18); }
+.quest-chip.is-done { animation: quest-chip-out 0.55s ease forwards; }
+.quest-chip.is-new { animation: quest-chip-in 0.45s ease; }
+.quest-pic, .quest-row, .quest-faces { display: flex; align-items: center; justify-content: center; }
+.quest-pic > svg { width: 46px; height: 38px; }
+.quest-row > svg { width: 22px; height: 28px; flex: none; }
+.quest-row { gap: 2px; }
+.quest-faces { display: grid; grid-template-columns: 15px 15px; gap: 1px; }
+.quest-pic svg { display: block; }
+.quest-bub { width: 20px; height: 18px; flex: none; }
+.quest-face, .quest-mini, .quest-thumb, .quest-tower {
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+.quest-face { width: 30px; height: 30px; }
+.quest-pots .quest-face { width: 22px; height: 22px; }
+.quest-mini { width: 15px; height: 15px; }
+.quest-thumb {
+  width: 48px;
+  height: 36px;
+  border-radius: 10px;
+  background: #e7f6ff;
+}
+.quest-tower { width: 20px; height: 30px; }
+.quest-sparkle { width: 16px; height: 16px; flex: none; }
+.quest-pointer { position: absolute; inset: 0; }
+.quest-arrow, .quest-ring { position: absolute; display: none; }
+.quest-arrow.show, .quest-ring.show { display: block; }
+.quest-arrow {
+  width: 48px;
+  height: 48px;
+  border: 3px solid #5c4a3e;
+  border-radius: 50%;
+  background: rgba(255, 248, 238, 0.94);
+  box-shadow: 0 6px 16px rgba(40, 30, 20, 0.18);
+  display: none;
+  place-items: center;
+}
+.quest-arrow.show { display: grid; }
+.quest-arrow svg { width: 26px; height: 26px; }
+.quest-ring {
+  width: 72px;
+  height: 72px;
+  margin: -36px 0 0 -36px;
+  border-radius: 50%;
+  border: 4px solid rgba(255, 200, 61, 0.95);
+  box-shadow: 0 0 0 8px rgba(255, 200, 61, 0.28);
+  animation: quest-ring 1.4s ease-in-out infinite;
+}
+.quest-reward { position: absolute; inset: 0; display: none; }
+.quest-reward.show { display: block; }
+.quest-burst { position: absolute; left: 50%; top: 40%; width: 0; height: 0; }
+.quest-big {
+  position: absolute;
+  width: 148px;
+  height: 148px;
+  margin: -74px 0 0 -74px;
+  filter: drop-shadow(0 10px 0 rgba(224, 148, 26, 0.35));
+  animation: quest-pop 2.6s ease forwards;
+}
+.quest-fly {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  animation: quest-spark 2.6s ease forwards;
+}
+.quest-wall-svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 2px 0 rgba(224, 148, 26, 0.35)); }
+html[data-quest-hint] .map-btn,
+html[data-quest-hint] .chat-toggle,
+html[data-quest-hint] .hall-build,
+html[data-quest-hint] .hall-start,
+html[data-quest-hint] .library-go,
+html[data-quest-hint] #studio-generate,
+html[data-quest-hint] .room-decorate,
+html[data-quest-hint] .art-back,
+html[data-quest-hint] .library-exit,
+html[data-quest-hint] #studio-leave { animation: none; }
+html[data-quest-hint="map"] .map-btn,
+html[data-quest-hint="chat"] .chat-toggle,
+html[data-quest-hint="arcade"] .hall-build,
+html[data-quest-hint="arcade"] .hall-start,
+html[data-quest-hint="library"] .library-go,
+html[data-quest-hint="show"] #studio-generate,
+html[data-quest-hint="decor"] .room-decorate,
+html[data-quest-hint="out"] .art-back,
+html[data-quest-hint="out"] .library-exit,
+html[data-quest-hint="out"] #studio-leave {
+  animation: quest-glow 1.15s ease-in-out infinite;
+}
+@keyframes quest-pop {
+  0% { transform: scale(0.15); opacity: 0; }
+  16% { transform: scale(1.12); opacity: 1; }
+  28% { transform: scale(1); opacity: 1; }
+  74% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.86); opacity: 0; }
+}
+@keyframes quest-spark {
+  0% { transform: translate(0, 0) scale(0.2); opacity: 0; }
+  18% { opacity: 1; }
+  70% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.4); opacity: 0; }
+}
+@keyframes quest-ring {
+  0%, 100% { transform: scale(0.92); opacity: 0.75; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+@keyframes quest-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 200, 61, 0.2); }
+  50% { box-shadow: 0 0 0 7px rgba(255, 200, 61, 0.95); }
+}
+@keyframes quest-chip-out {
+  40% { transform: scale(1.12); }
+  100% { transform: scale(0.6); opacity: 0.2; }
+}
+@keyframes quest-chip-in {
+  0% { transform: scale(0.6); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.touch-ui .quest-hud {
+  top: calc(max(12px, env(safe-area-inset-top)) + 172px);
+  bottom: auto;
+}
+.touch-ui .quest-chip { width: 56px; height: 56px; padding: 5px; }
+.touch-ui .quest-bank { height: 56px; }
+.touch-ui .quest-thumb { width: 40px; height: 30px; }
+.touch-ui .quest-face { width: 26px; height: 26px; }
+html.phone-landscape .quest-hud {
+  top: auto;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%;
+}
+html.phone-landscape .quest-chip { width: 52px; height: 52px; }
+html.phone-landscape .quest-bank { height: 52px; padding: 0 6px; }
+html.phone-landscape .quest-bank .quest-star { width: 14px; height: 14px; }
+@media (prefers-reduced-motion: reduce) {
+  .quest-big, .quest-fly { animation: quest-fade 1.3s ease forwards; }
+  .quest-ring, .quest-chip.is-done, .quest-chip.is-new,
+  html[data-quest-hint="map"] .map-btn,
+  html[data-quest-hint="chat"] .chat-toggle,
+  html[data-quest-hint="arcade"] .hall-build,
+  html[data-quest-hint="library"] .library-go,
+  html[data-quest-hint="show"] #studio-generate,
+  html[data-quest-hint="decor"] .room-decorate,
+  html[data-quest-hint="out"] .art-back { animation: none; }
+}
+@keyframes quest-fade {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  75% { opacity: 1; }
+  100% { opacity: 0; }
+}

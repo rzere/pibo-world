@@ -11,6 +11,7 @@ import { countTargets, detectMistakes, lessonTargets } from "./_mistakes.js";
 import { summarize } from "./_summary.js";
 import { newId, persistenceMode, readStore, update } from "./_store.js";
 import { cleanCode, cleanDisplayName, cleanUsername, makeCode, validUsername } from "../src/class/codes.js";
+import { normalizeState, questById } from "../src/systems/quests.js";
 
 function send(res, status, body) {
   res.setHeader("Cache-Control", "no-store");
@@ -52,6 +53,9 @@ function viewStudent(student) {
     lines: [...(student.lines || [])].sort((a, b) => String(b.at).localeCompare(String(a.at))),
     creations: [...(student.creations || [])].sort((a, b) => String(b.at).localeCompare(String(a.at))),
     mistakes: [...(student.mistakes || [])].sort((a, b) => String(b.at).localeCompare(String(a.at))),
+    stars: Math.max(0, Math.round(Number(student.stars) || 0)),
+    quests: [...(student.quests || [])],
+    questActive: [...(student.questActive || [])],
   };
 }
 
@@ -96,6 +100,37 @@ function addCounts(student, text, targets) {
   for (const [phrase, n] of Object.entries(found.structures)) {
     student.grammarCounts[phrase] = (student.grammarCounts[phrase] || 0) + n;
   }
+}
+
+function mergeQuestRecord(student, body) {
+  const incoming = normalizeState({
+    stars: body?.stars,
+    active: body?.active,
+    done: body?.done,
+  });
+  const prevStars = Math.max(0, Math.round(Number(student.stars) || 0));
+  const prevDone = Array.isArray(student.quests) ? student.quests : [];
+  const prevActive = (Array.isArray(student.questActive) ? student.questActive : []).filter((id) => questById(id));
+  const seen = new Set();
+  const quests = [];
+  for (const item of [...prevDone, ...incoming.done]) {
+    if (!item?.id || !questById(item.id)) continue;
+    const key = `${item.id}@${item.at}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    quests.push({ id: item.id, at: String(item.at || "") });
+  }
+  quests.sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  let questActive = prevActive;
+  if (incoming.stars > prevStars || (incoming.stars === prevStars && incoming.active.length)) {
+    questActive = incoming.active;
+  }
+  if (!questActive.length) questActive = incoming.active;
+  return {
+    stars: Math.max(prevStars, incoming.stars),
+    quests: quests.slice(-60),
+    questActive,
+  };
 }
 
 function pushCap(list, item, max) {
@@ -301,6 +336,9 @@ async function teacherAction(res, session, action, body) {
           lines: [],
           creations: [],
           mistakes: [],
+          stars: 0,
+          quests: [],
+          questActive: [],
         };
         data.students.push(student);
       }
@@ -328,7 +366,7 @@ async function teacherAction(res, session, action, body) {
 }
 
 async function studentAction(res, session, action, body) {
-  if (action !== "pulse" && action !== "logEnglish" && action !== "logCreation") {
+  if (action !== "pulse" && action !== "logEnglish" && action !== "logCreation" && action !== "syncQuests") {
     send(res, 403, { error: "Students use the island, not the teacher desk." });
     return;
   }
@@ -361,6 +399,15 @@ async function studentAction(res, session, action, body) {
       const seconds = Math.max(0, Math.min(30, Number(body.seconds) || 0));
       if (body.start) student.sessions = (student.sessions || 0) + 1;
       student.activeMs = (student.activeMs || 0) + seconds * 1000;
+      return;
+    }
+
+    if (action === "syncQuests") {
+      const merged = mergeQuestRecord(student, body);
+      student.stars = merged.stars;
+      student.quests = merged.quests;
+      student.questActive = merged.questActive;
+      payload = { ok: true, stars: merged.stars, active: merged.questActive, done: merged.quests };
       return;
     }
 

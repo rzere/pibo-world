@@ -109,6 +109,8 @@ export class Multiplayer {
     this.net?.sendChat(text);
     this.chat.add({ name: this.me.name, text, mine: true });
     this.bubbles.say("me", text, () => this._headOf("me"));
+    const here = [...(this.net?.peers?.values() || [])].some((peer) => peer.space === this.space);
+    if (here) this.game.onQuest?.({ kind: "talk-friend" });
   }
 
   /** Where a speaker's bubble goes: on a room floor, or over the island sprite. */
@@ -387,6 +389,7 @@ export class Multiplayer {
     const hall = this.game.hall;
     hall.closeBuilder();
     hall.playing = true;
+    this.game.onQuest?.({ kind: "play" });
     const players = [];
     for (const p of this.net.peers.values()) {
       if (p.space === this.space) players.push({ id: p.id, name: p.name, thumb: getCharacter(p.char).thumb });
