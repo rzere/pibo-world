@@ -518,6 +518,7 @@ export class UI {
 
   openMap() {
     this.closeCollection();
+    this.onQuest?.({ kind: "map" });
     this.map.open(this.onMapHere?.() ?? { lat: 0, lon: 0 });
     this.el.mapBtn?.setAttribute("aria-expanded", "true");
     this._syncActionBtn();
@@ -669,6 +670,7 @@ export class UI {
     }
     reportEnglish(prompt, "studio");
     reportCreation({ kind: "show", title: "Lighthouse", text: prompt });
+    this.onQuest?.({ kind: "show" });
     this._onStudioGenerate?.(prompt);
   }
 
