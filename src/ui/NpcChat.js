@@ -168,6 +168,7 @@ export class NpcChat {
     }
     this.messages.push({ who: "you", text });
     reportEnglish(text, "practice");
+    this.onPlayerLine?.(this.friend?.id || "");
     this._render();
     this._ask();
   }

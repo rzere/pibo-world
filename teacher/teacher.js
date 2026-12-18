@@ -1,3 +1,5 @@
+import { teacherTitle } from "../src/systems/quests.js";
+
 const app = document.getElementById("app");
 const who = document.getElementById("who");
 
@@ -450,7 +452,7 @@ function studentSection(world, students) {
     const table = el("table");
     const thead = el("thead");
     const head = el("tr");
-    for (const label of ["Student", "Time active", "Sessions", "Stories", "Mistakes", "Last seen"]) {
+    for (const label of ["Student", "Stars", "Time active", "Sessions", "Stories", "Mistakes", "Last seen"]) {
       head.append(el("th", null, label));
     }
     thead.append(head);
@@ -464,6 +466,7 @@ function studentSection(world, students) {
       name.append(strong, el("div", "meta", student.username));
       row.append(
         name,
+        el("td", null, String(student.stars || 0)),
         el("td", null, formatActive(student.activeMs)),
         el("td", null, String(student.sessions || 0)),
         el("td", null, String(stories)),
@@ -559,6 +562,7 @@ async function showStudent(worldId, studentId) {
   const stats = el("div", "stats");
   const stories = (student.creations || []).filter((item) => item.kind === "story").length;
   for (const [value, label] of [
+    [String(student.stars || 0), "Quest stars"],
     [formatActive(student.activeMs), "Time active"],
     [String(student.sessions || 0), "Sessions"],
     [String(stories), "Stories"],
@@ -569,12 +573,37 @@ async function showStudent(worldId, studentId) {
     stats.append(tile);
   }
   page.append(stats);
+  page.append(questBlock(student));
   page.append(wordBars(student, lessons));
   page.append(grammarBlock(student));
   page.append(creationBlock(student));
   page.append(mistakeBlock(student));
   page.append(lineBlock(student));
   app.replaceChildren(page);
+}
+
+function questBlock(student) {
+  const card = el("section", "card section");
+  card.id = "quests";
+  card.append(el("h2", null, "Quests"));
+  const stars = student.stars || 0;
+  card.append(el("p", "lede", stars === 1 ? "1 star earned in the game." : `${stars} stars earned in the game.`));
+  const active = student.questActive || [];
+  if (active.length) {
+    card.append(el("p", null, `Working on: ${active.map((id) => teacherTitle(id)).join(", ")}.`));
+  }
+  const items = [...(student.quests || [])].sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  if (!items.length) {
+    card.append(el("p", null, "No quests completed yet."));
+    return card;
+  }
+  for (const item of items) {
+    const block = el("article", "line");
+    block.append(el("div", "meta", formatWhen(item.at)));
+    block.append(el("p", null, teacherTitle(item.id)));
+    card.append(block);
+  }
+  return card;
 }
 
 function wordBars(student, lessons) {

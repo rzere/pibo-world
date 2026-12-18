@@ -92,7 +92,7 @@ export class LibraryPanel {
     const card = h("div", "library-card");
     const bar = h("div", "library-bar");
     bar.append(h("div", "library-kicker", "Library"));
-    const exit = h("button", "library-quiet", "Exit");
+    const exit = h("button", "library-quiet library-exit", "Exit");
     exit.type = "button";
     exit.addEventListener("click", () => this.close());
     bar.append(exit);
@@ -239,6 +239,7 @@ export class LibraryPanel {
       text: story.text,
       words: story.words,
     });
+    this.onStory?.();
     this.log.add("story", {
       text: story.text,
       words: story.words,

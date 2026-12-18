@@ -36,6 +36,27 @@ export function reportCreation({ kind, text, title, words } = {}) {
   });
 }
 
+/** Save quest stars for a signed-in student. Returns the merged record, or null. */
+export async function syncQuests(state) {
+  try {
+    const res = await fetch("/api/class", {
+      method: "POST",
+      credentials: "include",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        action: "syncQuests",
+        stars: state?.stars || 0,
+        active: state?.active || [],
+        done: state?.done || [],
+      }),
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
 export function startClassPulse() {
   const send = (start) => post({ action: "pulse", seconds: start ? 0 : 20, start: !!start });
   send(true);
