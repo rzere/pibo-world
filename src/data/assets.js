@@ -1,36 +1,24 @@
 /**
- * Swappable art for the painted island.
- *
- * The ground is one picture (the concept plate). Tall objects are separate
- * images cut from that same picture so Pibo can walk behind them. Replace a
- * PNG, or point `src` at a new one, and refresh. Width and height are world
- * units on the plate (the painting is 32 units wide). Anchor y 0 is the
- * bottom edge, which sits on the feet line used for depth sorting.
+ * Swappable art. The outdoor island is Paria's layers (see pariaIsland.js):
+ * flat pieces stay underfoot, and tall pieces sort by their ground contact
+ * so a character can walk behind them. Width and height are world units.
+ * Anchor y 0 is the bottom edge, the feet line used for depth sorting.
  *
  * Pibo's frames live under `states`. See ASSETS.md.
  */
-import { PAINTED_SPRITES, PLATE_PIXELS, PLATE_SRC, WALK_MASK_SRC } from "./painted.js";
+import { PARIA_LAYERS } from "./pariaIsland.js";
+import { PAINTED_SPRITES, WALK_MASK_SRC } from "./painted.js";
 import { CRITTERS } from "./critters.js";
 
 const px = (w, h) => ({ pixelWidth: w, pixelHeight: h });
 
 export const ASSETS = {
-  plate: {
-    id: "plate",
-    src: PLATE_SRC,
-    kind: "ground",
-    pixelWidth: PLATE_PIXELS.pixelWidth,
-    pixelHeight: PLATE_PIXELS.pixelHeight,
-    width: PLATE_PIXELS.worldW,
-    height: PLATE_PIXELS.worldH,
-    note: "The whole outdoor island, unpadded. Buildings and trees are in this picture. Swap assets/painted/plate.png.",
-  },
   walkMask: {
     id: "walk-mask",
     src: WALK_MASK_SRC,
     kind: "mask",
     ...px(640, 360),
-    note: "Red = grass and path, blue = sea, green = cliff. Not drawn.",
+    note: "Red = grass and path, blue = sea and cliffs, green = sky. Not drawn.",
   },
   pibo: {
     id: "pibo",
@@ -73,6 +61,18 @@ for (const critter of CRITTERS) {
     anchor: { x: 0.5, y: 0 },
     states: { walk: critter.frames },
     note: "Paria's little animal. Eight walk drawings, not painted into the plate.",
+  };
+}
+
+for (const layer of PARIA_LAYERS) {
+  ASSETS[layer.id] = {
+    id: layer.id,
+    src: layer.src,
+    kind: layer.kind,
+    pixelWidth: layer.pixelWidth,
+    pixelHeight: layer.pixelHeight,
+    width: layer.w,
+    height: layer.h,
   };
 }
 

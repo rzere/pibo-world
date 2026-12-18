@@ -2,23 +2,24 @@
 
 The island is one bright picture, shown flat to the camera. Pibo is a separate layer on top of it, with his own shadow. Buildings and trees stay inside that picture so they cannot clip through each other. Nothing in the picture has words or signs. The Go to lighthouse, Go to Arcade, Go to Library, and Map buttons are HTML in `index.html` and `styles.css`.
 
-The list of images lives in [`src/data/assets.js`](src/data/assets.js) and [`src/data/layers.js`](src/data/layers.js). Where Pibo starts, and where each door is, lives in `layers.js` (re-exported from [`src/data/painted.js`](src/data/painted.js)). The walls he slides along are the `HOUSES` and `CIRCLES` in that same file.
+The outdoor island is Paria's layered painting in `assets/paria-island/`. Each PNG in `layers/` is a full 2732×2048 canvas, already placed, and the game stacks the web-sized copies in `webp/`. Where Pibo starts, and where each door is, lives in `src/data/pariaIsland.js` (rebuilt by `python3 tools/build-paria-island.py`). The walls he slides along are the `COLLIDERS` in that same file.
 
 ## What to draw
 
 Bold, saturated, flat color, thick outlines, and very little detail. No letters anywhere in the picture. No human characters. Outdoor animals are not part of the island picture.
 
-Replace the plate and refresh. Doors and walls stay in `src/data/layers.js`. The clean outdoor picture is `assets/painted/sources/island-outdoor.png` (1280 × 720, no animals, no edge pad). `python3 tools/build-layers.py` copies it to the plate at 2560 × 1440. It does not cut the painting apart.
+Replace a layer PNG and run `python3 tools/build-paria-island.py`. That refreshes the web images, the walk mask, and the keep-outs. Doors stay in `src/data/pariaIsland.js`.
 
 ### Ground
 
-- **Plate** (`assets/painted/plate.png`) — the whole outdoor island: sky, sea, islets, grass, paths, cliffs, flowers, buildings, and trees. Outdoor animals and butterflies are not in this file. 2560 × 1440, which is the 32 × 18 play area. Do not pad it by stretching the edge rows.
+- **Layers** (`assets/paria-island/layers/`) — sky and sea, clouds, the main island, both islets, the bush, paths, flowers, the small rock, the rock ledge, three trees, and the buildings. Originals stay in the repo. The game draws the WebP copies.
+- **Flat pieces** (sky, sea, ground, islets, paths, flowers, the small rock) always sit under Pibo. Tall pieces sort by their ground contact, so he can walk behind a tree or a house and in front of it. The three trees stay behind the library and the customization house. The market stall stays in front of that house.
 - **Animal mascots** (`assets/critters/<name>/`) — her cat, dog, bunny, panda, frog, penguin, unicorn, and fox. Each folder has eight walk drawings from her cycle sheet: front, three-quarter, side, and back-three-quarter, for both sides. They are smaller than Pibo, who is the only pot. Rebuild with `python3 tools/cut-critter-walk.py`. The purple names on the sheet are not part of the sprites.
-- **Walk mask** (`assets/painted/walk-mask.png`) — red where Pibo may walk, blue for open sea (he flies there), green for the top sky edge. 640 × 360.
+- **Walk mask** (`assets/paria-island/walk-mask.png`) — red where Pibo may walk, blue for open sea and cliff faces (he flies there), green for the sky. Generated with the layers.
 
 ### Library room
 
-The book-stack library, cottage, market, mushroom house, arcade, and lighthouse are painted into the plate. Their walls are `HOUSES` in `src/data/layers.js`. The two big canopies are in the plate too. Trunk keep-outs are `CIRCLES`.
+The book-stack library, customization house, market stall, mushroom house, arcade, and lighthouse are their own layers. Their walls, the tree trunks, the bush, and the rock ledge are `COLLIDERS` in `src/data/pariaIsland.js`. The customization house (puzzle roof) opens the art room.
 
 | Layer | File |
 | --- | --- |
@@ -36,11 +37,11 @@ The library hangout background, with the raccoon removed, is `assets/painted/lay
 
 ## How to swap the island or Pibo
 
-1. Export a PNG. The island can be opaque. Pibo needs a transparent background.
-2. Overwrite `assets/painted/plate.png` or `assets/pibo/pibo.png`.
-3. Refresh the game. There is no build step.
+1. Export a PNG. Island layers can keep their transparent backgrounds. Pibo needs a transparent background.
+2. Overwrite the layer in `assets/paria-island/layers/` or `assets/pibo/pibo.png`.
+3. For a layer, run `python3 tools/build-paria-island.py`, then refresh. Pibo has no build step.
 
-The old cutouts in `assets/painted/sprites/` are not drawn. Outdoor buildings are not separate stickers. Footprints are `HOUSES` and `CIRCLES` in `src/data/layers.js`. If a new painting moves a building, move that polygon so Pibo still slides along the wall.
+Footprints are `COLLIDERS` in `src/data/pariaIsland.js`. The build script derives them from the layer alpha. Doors are points in that same file.
 
 Doors are points in `src/data/layers.js`:
 

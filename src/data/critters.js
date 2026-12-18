@@ -5,6 +5,8 @@
  * Both sides are her drawings. The game does not mirror them.
  * They are smaller than Pibo. Pibo is the only pot.
  */
+import { CRITTER_HOMES } from "./pariaIsland.js";
+
 const UNIT = 0.0076;
 
 // The files named "-left" face screen-right and "-right" face screen-left,
@@ -139,12 +141,12 @@ function critter(id, pixelWidth, pixelHeight, x, z, roam, speed, idle) {
 }
 
 export const CRITTERS = [
-  critter("cat", 114, 122, -6.4, 1.65, 0.26, 0.55, 8),
-  critter("dog", 130, 106, -6.9, 3.7, 0.26, 0.6, 7),
-  critter("bunny", 105, 131, -0.4, 4.75, 0.24, 0.58, 9),
-  critter("panda", 109, 120, -6.55, -0.4, 0.22, 0.5, 10),
-  critter("frog", 108, 112, 3.45, 5.15, 0.24, 0.62, 6.5),
-  critter("penguin", 129, 110, 6.3, 2.45, 0.22, 0.52, 8.5),
-  critter("unicorn", 123, 122, -9.35, 1.25, 0.26, 0.54, 9.5),
-  critter("fox", 135, 125, -7.7, 5.05, 0.26, 0.6, 7.5),
+  critter("cat", 114, 122, CRITTER_HOMES.cat.x, CRITTER_HOMES.cat.z, 0.26, 0.55, 8),
+  critter("dog", 130, 106, CRITTER_HOMES.dog.x, CRITTER_HOMES.dog.z, 0.26, 0.6, 7),
+  critter("bunny", 105, 131, CRITTER_HOMES.bunny.x, CRITTER_HOMES.bunny.z, 0.24, 0.58, 9),
+  critter("panda", 109, 120, CRITTER_HOMES.panda.x, CRITTER_HOMES.panda.z, 0.22, 0.5, 10),
+  critter("frog", 108, 112, CRITTER_HOMES.frog.x, CRITTER_HOMES.frog.z, 0.24, 0.62, 6.5),
+  critter("penguin", 129, 110, CRITTER_HOMES.penguin.x, CRITTER_HOMES.penguin.z, 0.22, 0.52, 8.5),
+  critter("unicorn", 123, 122, CRITTER_HOMES.unicorn.x, CRITTER_HOMES.unicorn.z, 0.26, 0.54, 9.5),
+  critter("fox", 135, 125, CRITTER_HOMES.fox.x, CRITTER_HOMES.fox.z, 0.26, 0.6, 7.5),
 ];
