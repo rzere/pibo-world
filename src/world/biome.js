@@ -73,7 +73,12 @@ function sample(x, z) {
   const i = p * 4;
   if (mask.data[i] > 200) return "walk";
   if (mask.data[i + 2] > 200) return "water";
-  if (mask.sky[p]) return "block";
+  if (mask.sky[p]) {
+    // The ceiling of the picture is a wall. Sky lower than that, in the
+    // gaps between the islets, is open air so Pibo can fly across.
+    if (my < mask.h * 0.11) return "block";
+    return "water";
+  }
   return "walk";
 }
 

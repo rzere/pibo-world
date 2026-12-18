@@ -16,17 +16,28 @@ export class Collision {
     this.obstacles = this.obstacles.filter((o) => o.id !== id);
   }
 
+  /** A jumpable rock whose top contains this point, or null. */
+  rockAt(x, z, pad = 0.05) {
+    for (const o of this.obstacles) {
+      if (!o.jumpable) continue;
+      if (contains(x, z, o, pad)) return o;
+    }
+    return null;
+  }
+
   /**
    * Push a point out of any overlapping house or trunk.
    * `padding` is Pibo's body radius, scaled with him.
+   * `skip` drops jumpable rocks while he is in the air or standing on them.
    */
-  resolve(x, z, padding = 0.2) {
+  resolve(x, z, padding = 0.2, skip = null) {
     let px = x;
     let pz = z;
     const skin = padding;
     for (let pass = 0; pass < 6; pass++) {
       let hit = false;
       for (const o of this.obstacles) {
+        if (skip?.(o)) continue;
         if (o.type === "poly") {
           const pushed = pushPoly(px, pz, o, skin);
           if (pushed) {
@@ -119,6 +130,7 @@ function shapeOf(o) {
   const shape = {
     id: o.id || "",
     type,
+    jumpable: !!o.jumpable,
     x: o.x || 0,
     z: o.z || 0,
     radius: o.radius || 0,
@@ -131,6 +143,51 @@ function shapeOf(o) {
     shape.edges = edgesOf(shape.points);
   }
   return shape;
+}
+
+function contains(x, z, o, pad) {
+  if (o.type === "circle") {
+    return (x - o.x) ** 2 + (z - o.z) ** 2 <= (o.radius + pad) ** 2;
+  }
+  if (o.type === "box") {
+    return Math.abs(x - o.x) <= o.halfW + pad && Math.abs(z - o.z) <= o.halfD + pad;
+  }
+  if (o.type === "poly" && o.points.length >= 3) {
+    if (pointInPoly(x, z, o.points)) return true;
+    if (pad <= 0) return false;
+    for (let i = 0; i < o.points.length; i++) {
+      const a = o.points[i];
+      const b = o.points[(i + 1) % o.points.length];
+      if (distToSeg(x, z, a.x, a.z, b.x, b.z) <= pad) return true;
+    }
+  }
+  return false;
+}
+
+function pointInPoly(x, z, points) {
+  let inside = false;
+  let j = points.length - 1;
+  for (let i = 0; i < points.length; i++) {
+    const xi = points[i].x;
+    const zi = points[i].z;
+    const xj = points[j].x;
+    const zj = points[j].z;
+    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / ((zj - zi) || 1e-9) + xi) {
+      inside = !inside;
+    }
+    j = i;
+  }
+  return inside;
+}
+
+function distToSeg(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax;
+  const dz = bz - az;
+  const len2 = dx * dx + dz * dz || 1;
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / len2));
+  const cx = ax + dx * t;
+  const cz = az + dz * t;
+  return Math.hypot(px - cx, pz - cz);
 }
 
 /** Outward edge normals, so the side test does not depend on winding. */

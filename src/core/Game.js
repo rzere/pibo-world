@@ -441,6 +441,7 @@ export class Game {
       this.ui.toast("Pibo takes off", 1400);
     }
     this._wasFlying = this.pibo.flying;
+    document.documentElement.classList.toggle("is-flying", !!(this.pibo.flying || this.pibo.scriptedFlight));
 
     this._updateCamera(dt);
     this._updateLighthouseGuide();
