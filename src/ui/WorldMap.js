@@ -1,4 +1,5 @@
 import { LAYOUT } from "../world/layout.js";
+import { PLATE_H, PLATE_W } from "../world/iso.js";
 import { onLand } from "../world/biome.js";
 import { ISLANDS, lockedLabel } from "../data/planets.js";
 
@@ -8,7 +9,7 @@ import { ISLANDS, lockedLabel } from "../data/planets.js";
  */
 const PLACES = [
   { id: "village", name: "Village", at: LAYOUT.start, featured: true },
-  { id: "home", name: "Cottage", at: LAYOUT.home },
+  { id: "home", name: "Art room", at: LAYOUT.home },
   { id: "lighthouse", name: "Lighthouse Studio", short: "Lighthouse", at: LAYOUT.lighthouse, featured: true, travel: "lighthouse" },
   { id: "arcade", name: "Arcade", at: LAYOUT.arcade, featured: true, travel: "arcade" },
   { id: "library", name: "Library", at: LAYOUT.library, featured: true, travel: "library" },
@@ -17,8 +18,8 @@ const PLACES = [
 /** Map the painted plate into the card. */
 function project(x, z) {
   return {
-    left: 50 + (x / 16) * 34,
-    top: 44 + (z / 9) * 30,
+    left: 50 + (x / (PLATE_W / 2)) * 34,
+    top: 44 + (z / (PLATE_H / 2)) * 30,
   };
 }
 

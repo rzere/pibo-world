@@ -84,7 +84,7 @@ No other environment variables are required. Do not put API keys in the repo.
 - The blue friend and little white Pino are hidden for now. Turn them back on with `SHOW_VILLAGE_FRIENDS` in `src/config.js`. The garden beds and the collection button are hidden too, so the island matches the painting.
 - Eight little animals (cat, dog, bunny, panda, frog, penguin, unicorn, fox) hop around the grass. Each one uses her walk drawing for the way it is facing. They are smaller than Pibo. A speech bubble with three thinking dots appears when they chatter. Walk up and talk, and those dots turn into their English line. Pibo is the only yellow pot.
 - **Phone / tablet** — a little joystick (bottom-left) steers Pibo; tap **E** (bottom-right) to interact. On-screen prompts and plant cards are tappable too.
-- The cottage, teal house, shed, trees, and rocks are solid — Pibo slides around them.
+- The library, customization house, mushroom house, market stall, arcade, lighthouse, trees, bush, and rock ledge are solid — Pibo slides around them.
 - **Lighthouse studio** — fly to the islet, or tap the lighthouse icon (top left), then press **E**.
 - **Flying** — the moment Pibo leaves the grass for open sea, the pot lifts and glides. Steer to the arcade islet, the lighthouse islet, or any other patch of land. Touching grass lands and walks again. The old breaststroke is not used.
 - **Need an idea?** — inside the lighthouse studio. Rolls a tiny game prompt that stays inside the demo lesson (food words + “I like / I don’t like”). Lock a slot, reroll the rest, then **Use this idea** to drop the hint into the sentence box.

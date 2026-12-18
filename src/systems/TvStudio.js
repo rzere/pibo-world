@@ -3,7 +3,7 @@ import { clay, blob, ball, box, cyl, cone, shade } from "../world/materials.js";
 import { LAYOUT } from "../world/layout.js";
 import { generateClip, createMockClip } from "./videoGen.js";
 
-const INTERACT_RANGE = 3.8;
+const INTERACT_RANGE = 1.75;
 
 /**
  * First hub zone: the lighthouse studio. Out on the planet it is a tall
@@ -29,7 +29,7 @@ export class TvStudio {
   }
 
   worldAnchor() {
-    const spot = LAYOUT.lighthouse;
+    const spot = LAYOUT.lighthousePad;
     return new THREE.Vector3(spot.x, 0, spot.z);
   }
 

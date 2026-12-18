@@ -376,7 +376,7 @@ export class Pibo {
   }
 
   _apply() {
-    placeOnPlate(this.group, this.x, this.z, 0.045);
+    placeOnPlate(this.group, this.x, this.z, 0.012);
   }
 }
 

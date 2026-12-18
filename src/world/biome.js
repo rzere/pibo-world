@@ -1,17 +1,14 @@
 import { PLATE_W, PLATE_H } from "./iso.js";
-import { PLATE_PIXELS } from "../data/painted.js";
 
 /**
- * Walk and air samples painted from the concept image.
- * Red = grass and path, blue = open air over the sea (Pibo flies there).
- * Green in the mask is everything else. Only the sky that touches the top of
- * the picture blocks a step. Rocks, flowers, and the coast stay walkable.
- * Past the bottom of the picture is out of frame, so a step stops there.
+ * Walk and air samples from Paria's island.
+ * Red = grass and path (walk). Blue = open sea and the cliff faces (Pibo
+ * flies there instead of walking off the edge). Green = sky, and only the
+ * sky that touches the top of the picture blocks a step.
+ * The rock ledge and the buildings are red land plus keep-out shapes, so
+ * stepping into them slides along the wall instead of taking off.
  */
 
-const IMG_W = 1280;
-const IMG_H = 720;
-const SEA_PAD = (PLATE_PIXELS.worldH - PLATE_H) / 2;
 let mask = null;
 
 export function setWalkMask(data, w, h) {
@@ -36,7 +33,7 @@ export function loadWalkMask(url) {
   });
 }
 
-/** Green pixels connected to the top edge are sky. Interior green is land. */
+/** Green pixels connected to the top edge are sky. */
 function skyFromTop(data, w, h) {
   const sky = new Uint8Array(w * h);
   const stack = [];
@@ -69,13 +66,9 @@ function skyFromTop(data, w, h) {
 
 function sample(x, z) {
   if (!mask) return "walk";
-  if (x < -PLATE_W / 2 || x > PLATE_W / 2 || z < -PLATE_H / 2) return "block";
-  if (z > PLATE_H / 2 + SEA_PAD) return "block";
-  if (z > PLATE_H / 2) return "water";
-  const px = (x / PLATE_W + 0.5) * IMG_W;
-  const py = (z / PLATE_H + 0.5) * IMG_H;
-  const mx = Math.max(0, Math.min(mask.w - 1, Math.floor((px * mask.w) / IMG_W)));
-  const my = Math.max(0, Math.min(mask.h - 1, Math.floor((py * mask.h) / IMG_H)));
+  if (x < -PLATE_W / 2 || x > PLATE_W / 2 || z < -PLATE_H / 2 || z > PLATE_H / 2) return "block";
+  const mx = Math.max(0, Math.min(mask.w - 1, Math.floor((x / PLATE_W + 0.5) * mask.w)));
+  const my = Math.max(0, Math.min(mask.h - 1, Math.floor((z / PLATE_H + 0.5) * mask.h)));
   const p = my * mask.w + mx;
   const i = p * 4;
   if (mask.data[i] > 200) return "walk";
@@ -92,7 +85,7 @@ export function isBlocked(x, z) {
   return sample(x, z) === "block";
 }
 
-/** True when any sample on the pot is over open sea, which is flight air. */
+/** True when any sample on the pot is over open sea or a cliff face. */
 export function isFlightAir(x, z, fx = 0, fz = 0, reach = 0.5) {
   const points = [
     [x, z],

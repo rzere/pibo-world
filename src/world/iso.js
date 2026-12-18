@@ -1,14 +1,20 @@
 import * as THREE from "three";
 
 /**
- * The concept painting is already the isometric view, so the camera looks
- * straight at that picture. An angled camera would squash it.
+ * The island painting is already the view, so the camera looks straight at
+ * that picture. An angled camera would squash it.
  * x grows right, z grows down the picture. W moves up the painting.
+ * Plate size comes from Paria's canvas: 2732×2048 source pixels, 80 per unit.
  */
-export const PLATE_W = 32;
-export const PLATE_H = 18;
+import { PLATE_H as PLATE_H_VALUE, PLATE_W as PLATE_W_VALUE } from "../data/pariaIsland.js";
+
+export const PLATE_W = PLATE_W_VALUE;
+export const PLATE_H = PLATE_H_VALUE;
 export const ISO_YAW_DEG = 0;
 export const ISO_PITCH_DEG = 0;
+
+/** World-z to camera depth. Larger world z (lower on the picture) is closer. */
+export const DEPTH_PER_Z = 0.08;
 
 export function isoBasis() {
   return {
@@ -22,7 +28,7 @@ export function isoBasis() {
 
 /** Put a card on the painting. Larger z (lower on the picture) is closer. */
 export function placeOnPlate(object, x, z, bias = 0) {
-  object.position.set(x, -z, z * 0.08 + bias);
+  object.position.set(x, -z, z * DEPTH_PER_Z + bias);
 }
 
 /**

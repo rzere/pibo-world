@@ -341,7 +341,7 @@ export class Critter {
   }
 
   _apply() {
-    placeOnPlate(this.group, this.x, this.z, 0.035);
+    placeOnPlate(this.group, this.x, this.z, 0.01);
   }
 }
 
