@@ -34,7 +34,8 @@ export class Critter {
     this.faceZ = 0;
     this.moving = false;
     this.mode = "idle";
-    this.idleLeft = (def.idle ?? 6) + Math.random() * 4;
+    // Start wandering soon, so the island is already alive when you look.
+    this.idleLeft = 0.4 + Math.random() * 1.6;
     this.target = null;
     this.stuck = 0;
     this.walkPhase = Math.random() * Math.PI * 2;
@@ -161,13 +162,16 @@ export class Critter {
       this.moving = false;
       this.idleLeft -= dt;
       if (this.idleLeft > 0) return;
-      if (Math.random() > 0.22) {
-        this.idleLeft = 5 + Math.random() * 7;
-        if (Math.random() < 0.4) {
-          this.mode = "chatter";
-          this.chatterLeft = 1.15 + Math.random() * 0.75;
-          this.walkPhase = 0;
-        }
+      // Most pauses end in a walk. A few are a chatter or a longer rest.
+      const roll = Math.random();
+      if (roll < 0.16) {
+        this.mode = "chatter";
+        this.chatterLeft = 1.05 + Math.random() * 0.7;
+        this.walkPhase = 0;
+        return;
+      }
+      if (roll < 0.28) {
+        this.idleLeft = 1.4 + Math.random() * 1.8;
         return;
       }
       const next = this._pickTarget(collision);
@@ -176,7 +180,7 @@ export class Critter {
         this.mode = "walk";
         this.stuck = 0;
       } else {
-        this.idleLeft = 4 + Math.random() * 4;
+        this.idleLeft = 0.6 + Math.random() * 1.2;
       }
       return;
     }
@@ -193,7 +197,7 @@ export class Critter {
     const dist = Math.hypot(dx, dz);
     if (dist < 0.06) {
       this.mode = "idle";
-      this.idleLeft = 8 + Math.random() * 8;
+      this.idleLeft = 1.1 + Math.random() * 2.2;
       this.moving = false;
       this.target = null;
       return;
@@ -214,7 +218,7 @@ export class Critter {
     }
     if (this.stuck > 0.35) {
       this.mode = "idle";
-      this.idleLeft = 5 + Math.random() * 5;
+      this.idleLeft = 0.8 + Math.random() * 1.4;
       this.moving = false;
       this.target = null;
       this.stuck = 0;
@@ -222,9 +226,9 @@ export class Critter {
   }
 
   _pickTarget(collision) {
-    for (let n = 0; n < 12; n++) {
+    for (let n = 0; n < 24; n++) {
       const angle = Math.random() * Math.PI * 2;
-      const reach = Math.sqrt(Math.random()) * this.roam * 0.9;
+      const reach = (0.35 + Math.sqrt(Math.random()) * 0.65) * this.roam;
       const x = this.homeX + Math.cos(angle) * reach;
       const z = this.homeZ + Math.sin(angle) * reach;
       if (Math.hypot(x - this.x, z - this.z) < 0.16) continue;

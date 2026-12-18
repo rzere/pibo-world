@@ -44,6 +44,7 @@ export class UI {
       mobileControls: document.getElementById("mobile-controls"),
       joystick: document.getElementById("joystick"),
       actionBtn: document.getElementById("action-btn"),
+      jumpBtn: document.getElementById("jump-btn"),
       flightPad: document.getElementById("flight-pad"),
       climbUp: document.getElementById("climb-up"),
       climbDown: document.getElementById("climb-down"),
@@ -167,6 +168,13 @@ export class UI {
     this.el.actionBtn.addEventListener("click", (e) => {
       e.preventDefault();
       this._onAction();
+    });
+    this.el.jumpBtn?.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      const el = document.activeElement;
+      const tag = el?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el?.isContentEditable) return;
+      this.input?.press("Space");
     });
     this.el.prompt.addEventListener("click", () => input.press("KeyE"));
     this.el.fact.addEventListener("click", () => this.closeFact());

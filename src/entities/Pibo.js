@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { ASSETS } from "../data/assets.js";
-import { isBlocked, isFlightAir } from "../world/biome.js";
+import { isBlocked, onLand } from "../world/biome.js";
 import { placeOnPlate } from "../world/iso.js";
 import { loadLook, onHairSprite, paintLook } from "./piboLook.js";
 
@@ -56,6 +56,14 @@ export class Pibo {
     this.flySpeed = 6.4;
     this.moving = false;
     this.flying = false;
+    this.jumping = false;
+    this.jumpT = 0;
+    this.jumpDur = 0.46;
+    this.hop = 0;
+    // Id of a jumpable rock he is standing on, or null when he is on the grass.
+    this.platform = null;
+    this._jumpX = x;
+    this._jumpZ = z;
     // Kept so older calls that still read the swim flag see the flight instead.
     this.inWater = false;
     this.walkPhase = 0;
@@ -191,8 +199,12 @@ export class Pibo {
     const axes = this._screenAxes();
     this._facing = chooseFacing(axes.right, axes.away, this._facing, true);
     this._flight = null;
+    this.jumping = false;
+    this.hop = 0;
+    this.jumpT = 0;
+    this.platform = null;
     this._keepOnLand();
-    this._setFlying(isFlightAir(this.x, this.z, this.faceX, this.faceZ, this.waterReach));
+    this._setFlying(this._shouldFly());
     this._animate(0);
     this._apply();
   }
@@ -232,6 +244,13 @@ export class Pibo {
       return;
     }
 
+    // Space jumps. A scripted flight between islets ignores it, and so does
+    // free flight over the sea. Typing into a field never reaches this,
+    // because the input layer drops Space while a text box is focused.
+    if (!frozen && !this.flying && !this.jumping && input?.consume("Space")) {
+      this._startJump();
+    }
+
     const right = this.basis.screenRight;
     const up = this.basis.screenUp;
     let dx = right.x * sx + up.x * sy;
@@ -249,13 +268,37 @@ export class Pibo {
       this.faceZ = dz;
     }
 
+    if (this.jumping) this.jumpT += dt;
+    const landing = this.jumping && this.jumpT >= this.jumpDur;
     if (collision && !this.flying) {
-      const p = collision.resolve(this.x, this.z, this.blockSkin);
+      const beforeX = this.x;
+      const beforeZ = this.z;
+      const p = collision.resolve(this.x, this.z, this.blockSkin, (o) => this._skipRock(o));
       this.x = p.x;
       this.z = p.z;
+      if (this.jumping && !this._jumpSpotOk(this.x, this.z, collision)) {
+        this.x = beforeX;
+        this.z = beforeZ;
+      }
+      if (!this.jumping && this.platform && !collision.rockAt(this.x, this.z, 0.08)) {
+        this.platform = null;
+        const down = collision.resolve(this.x, this.z, this.blockSkin);
+        this.x = down.x;
+        this.z = down.z;
+      }
     }
     this._keepOnLand();
-    this._setFlying(isFlightAir(this.x, this.z, this.faceX, this.faceZ, this.waterReach));
+    if (landing) {
+      this.jumping = false;
+      this.hop = 0;
+      this.jumpT = 0;
+      this._finishJump(collision);
+    }
+    if (this.platform && !onLand(this.x, this.z) && !collision?.rockAt(this.x, this.z, 0.08)) {
+      this.x = this._safeX;
+      this.z = this._safeZ;
+    }
+    this._setFlying(this._shouldFly());
 
     this._animate(dt);
     this._apply();
@@ -315,6 +358,16 @@ export class Pibo {
       sx = 1.04;
       sy = 0.96;
       tilt = 0.16 + flap * 0.05;
+    } else if (this.jumping) {
+      state = "idle";
+      const arc = Math.sin(Math.min(1, this.jumpT / this.jumpDur) * Math.PI);
+      this.hop = arc * 2.5;
+      // Crouch as he leaves the ground, stretch over the top, squash on landing.
+      const crouch = arc < 0.35 ? 1 - arc * 0.35 : 1;
+      sy = crouch * (1 + arc * 0.08);
+      sx = 1 + (1 - arc) * 0.06;
+      bob = 0;
+      tilt = 0.04;
     } else if (this.moving) {
       state = "walk";
       this.walkPhase += dt * fps.walk;
@@ -340,16 +393,65 @@ export class Pibo {
     const lean = state === "walk" || (state === "idle" && this.flying) ? -axes.right * tilt : 0;
     this.mesh.rotation.z = lean;
     // The plane is centered. Park its base on the ground while it squishes or lies flat.
-    this.mesh.position.y = this.asset.height * sy * grow * 0.5 + bob;
+    this.mesh.position.y = this.asset.height * sy * grow * 0.5 + bob + (this.flying ? 0 : this.hop);
     if (this.parachuteAnchor) {
       const top = this.mesh.position.y + this.asset.height * this.mesh.scale.y * 0.5;
       this.parachuteAnchor.position.set(0, top, 0);
     }
     if (this.shadow) {
-      this.shadow.material.opacity = this.flying ? 0.34 : 0.58;
+      const lifted = this.jumping ? this.hop / 2.5 : 0;
+      this.shadow.material.opacity = this.flying ? 0.34 : 0.58 * (1 - lifted * 0.45);
       const spread = this.flying ? 0.62 : state === "walk" ? 1 + (1 - sy) * 1.4 : 1;
-      this.shadow.scale.set(spread, this.flying ? 0.72 : 1, 1);
+      this.shadow.scale.set(spread * (1 - lifted * 0.18), this.flying ? 0.72 : 1, 1);
     }
+  }
+
+  _startJump() {
+    this.jumping = true;
+    this.jumpT = 0;
+    this.hop = 0;
+    this._jumpX = this.x;
+    this._jumpZ = this.z;
+    this._jumpPlatform = this.platform;
+  }
+
+  _finishJump(collision) {
+    const rock = collision?.rockAt(this.x, this.z, 0.06);
+    if (rock) {
+      this.platform = rock.id;
+      return;
+    }
+    if (this._jumpSpotOk(this.x, this.z, collision)) {
+      this.platform = null;
+      return;
+    }
+    this.x = this._jumpX;
+    this.z = this._jumpZ;
+    this.platform = this._jumpPlatform;
+  }
+
+  /** Rocks are skipped in the air, and the one he is standing on is skipped on the ground. */
+  _skipRock(obstacle) {
+    if (!obstacle?.jumpable) return false;
+    if (this.jumping) return true;
+    return !!this.platform && obstacle.id === this.platform;
+  }
+
+  /**
+   * Fly only once his feet have left the grass. A reach around the body
+   * used to lift him while he was still standing on a small islet.
+   */
+  _shouldFly() {
+    if (this.platform || this.jumping || this._flight) return false;
+    if (isBlocked(this.x, this.z)) return false;
+    return !onLand(this.x, this.z);
+  }
+
+  /** Grass, or the top of a rock. Not the sea and not the sky. */
+  _jumpSpotOk(x, z, collision) {
+    if (isBlocked(x, z)) return false;
+    if (collision?.rockAt(x, z, 0.02)) return true;
+    return onLand(x, z);
   }
 
   _keepOnLand() {

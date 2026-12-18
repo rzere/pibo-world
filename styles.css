@@ -972,8 +972,38 @@ html, body {
 }
 #ui .joystick,
 #ui .action-btn,
+#ui .jump-btn,
 #ui .flight-pad,
 #ui .flight-btn { pointer-events: auto; }
+.jump-btn {
+  display: none;
+  position: absolute;
+  right: max(22px, env(safe-area-inset-right));
+  bottom: max(118px, calc(env(safe-area-inset-bottom) + 108px));
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fff, #ffe6d3);
+  box-shadow:
+    0 4px 0 rgba(255, 154, 118, 0.5),
+    var(--shadow),
+    inset 0 1px 0 #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+  z-index: 4;
+}
+html.touch-ui .jump-btn { display: grid; }
+html.is-flying .jump-btn,
+.in-arcade .jump-btn,
+.in-library .jump-btn,
+.in-studio .jump-btn,
+.in-art .jump-btn,
+.in-trophy .jump-btn,
+.in-hall .jump-btn { display: none !important; }
+.jump-btn:active { transform: translateY(2px) scale(0.96); }
+.jump-icon { width: 36px; height: 36px; display: block; }
 .joystick {
   position: absolute;
   left: max(18px, env(safe-area-inset-left));
@@ -1450,6 +1480,14 @@ html.phone-landscape .map-btn {
 html.phone-landscape .map-btn-icon {
   font-size: 28px;
   line-height: 1;
+}
+html.phone-landscape .jump-btn {
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(96px, calc(env(safe-area-inset-bottom) + 88px));
+  width: 68px;
+  height: 68px;
+  background: rgba(255, 236, 220, 0.55);
+  border: 2px solid rgba(255, 255, 255, 0.55);
 }
 html.phone-landscape .action-btn {
   right: max(14px, env(safe-area-inset-right));

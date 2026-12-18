@@ -305,16 +305,16 @@ export const LAYOUT = {
     z: -6.5,
   },
   arcadeDoor: {
-    x: -12.82,
-    z: -6.15,
+    x: -12.7,
+    z: -6.2,
   },
   lighthouse: {
     x: 11.975,
     z: -7.375,
   },
   lighthousePad: {
-    x: 11.875,
-    z: -6.55,
+    x: 12,
+    z: -6.8,
   },
   companion: {
     x: -5.825,
