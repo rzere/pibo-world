@@ -1,7 +1,8 @@
 /**
  * Keep-outs on the flat island. Houses are convex footprints around the
  * walls. A few big trunks are circles. Pibo is pushed out along the nearest
- * edge so he slides instead of sticking. Water and the ground are not colliders.
+ * edge so he slides instead of sticking. A building marked exitFront never
+ * sends him out the back, under the roof. Water and the ground are not colliders.
  */
 export class Collision {
   constructor(obstacles = []) {
@@ -86,11 +87,17 @@ export class Collision {
 function pushPoly(px, pz, o, skin) {
   let inside = true;
   let closest = null;
+  let front = null;
   for (const e of o.edges) {
     const dist = (px - e.ax) * e.nx + (pz - e.az) * e.nz;
     if (dist > 0) inside = false;
     if (!closest || dist > closest.dist) closest = { dist, nx: e.nx, nz: e.nz };
+    if (!front || e.nz > front.nz) front = { dist, nx: e.nx, nz: e.nz };
   }
+  // A building's back edge faces up the picture, under the roof. Anyone
+  // found inside leaves by the front lip instead, so they are not parked
+  // where the art would cover them. Brushing a side still slides along it.
+  if (o.exitFront && inside && closest && front && closest.nz < -0.2) closest = front;
   if (inside) {
     const push = skin - closest.dist + 0.0001;
     return { x: px + closest.nx * push, z: pz + closest.nz * push };
@@ -131,6 +138,7 @@ function shapeOf(o) {
     id: o.id || "",
     type,
     jumpable: !!o.jumpable,
+    exitFront: !!o.exitFront,
     x: o.x || 0,
     z: o.z || 0,
     radius: o.radius || 0,
