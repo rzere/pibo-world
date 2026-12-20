@@ -111,8 +111,14 @@ async function askNpcJSON(prompt) {
     return await askClaudeJSON(prompt, options);
   } catch (err) {
     const message = String(err.message || err);
-    if (/anthropic 400/.test(message) && /thinking/i.test(message)) {
-      return askClaudeJSON(prompt, { ...options, thinking: undefined, maxTokens: 2048 });
+    // Haiku 5.5 accepts thinking off at low effort. If a model rejects either
+    // field, retry with adaptive thinking and a larger output budget.
+    if (/anthropic 400/.test(message)) {
+      return askClaudeJSON(prompt, {
+        maxTokens: 2048,
+        timeoutMs: 12000,
+        recover: recoverNpcJson,
+      });
     }
     throw err;
   }

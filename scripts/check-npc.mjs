@@ -71,6 +71,42 @@ function assertOnTopic(say, friend, banned = []) {
   assert.match(say, /say that again|did not understand/i);
   assertOnTopic(say, NPCS.frog, ["pond", "swim"]);
 }
+{
+  const say = backupReply(cat, history(cat.hello, "Where do you live?"));
+  assert.match(say, /live|island|home/i);
+  assert.doesNotMatch(say, /naps yarn/);
+  assert.doesNotMatch(say, /What do you like\?/);
+}
+{
+  const say = backupReply(NPCS.panda, history("What do you like to eat?", "bananas"));
+  assert.match(say, /Bananas sound nice/);
+  assert.doesNotMatch(say, /Bananas sounds/);
+}
+{
+  const say = backupReply(dog, history(dog.hello, "My name is Lina"));
+  assert.match(say, /Lina/);
+  assert.doesNotMatch(say, /^Thank you for telling me\. I like talking with you\.$/);
+}
+{
+  const say = backupReply(fox, history(fox.hello, "I have a dog"));
+  assert.match(say, /dog/i);
+  assert.doesNotMatch(say, /^Thank you for telling me\. I like talking with you\.$/);
+}
+{
+  const say = backupReply(unicorn, history(unicorn.hello, "It is raining"));
+  assert.match(say, /rain/i);
+  assert.doesNotMatch(say, /^Thank you for telling me\. I like talking with you\.$/);
+}
+{
+  const say = backupReply(dog, history("How are you?", "no"));
+  assert.match(say, /feel|happy|sad|okay|ok/i);
+  assert.doesNotMatch(say, /^Thank you for telling me\. I like talking with you\.$/);
+}
+{
+  const say = backupReply(cat, history("Are you happy?", "I am 10 years old"));
+  assert.match(say, /\b10\b/);
+  assert.doesNotMatch(say, /^Thank you for telling me\. I like talking with you\.$/);
+}
 
 // --- prompt stays on the learner's last line ---
 {
@@ -157,7 +193,39 @@ try {
     assert.match(response.body.say, /sad/i);
     assert.equal(mockClaude.last.body.max_tokens >= 800, true);
     assert.equal(mockClaude.last.body.thinking.type, "disabled");
+    assert.equal(mockClaude.last.body.output_config.effort, "low");
     assert.match(mockClaude.last.body.messages[0].content, /I am sad/);
+  }
+
+  {
+    let calls = 0;
+    globalThis.fetch = async (url, options) => {
+      const body = JSON.parse(options.body);
+      calls += 1;
+      mockClaude.last = { url: String(url), body };
+      if (body.thinking?.type === "disabled") {
+        return {
+          ok: false,
+          status: 400,
+          json: async () => ({ error: { message: "thinking.type.disabled is not supported" } }),
+          text: async () => '{"error":{"message":"thinking.type.disabled is not supported"}}',
+        };
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          stop_reason: "end_turn",
+          content: [{ type: "text", text: '{"say":"Hello, Lina! I am Dog. I am happy to meet you.","note":""}' }],
+        }),
+        text: async () => "",
+      };
+    };
+    const response = await call({ id: "dog", history: history(dog.hello, "My name is Lina") });
+    assert.equal(calls, 2);
+    assert.equal(response.body.source, "claude");
+    assert.match(response.body.say, /Lina/);
+    assert.equal(mockClaude.last.body.thinking, undefined);
+    assert.equal(mockClaude.last.body.max_tokens >= 2048, true);
   }
 
   mockClaude({
