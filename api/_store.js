@@ -99,13 +99,16 @@ function normalize(data) {
   data.worlds ||= [];
   data.lessons ||= [];
   data.sessions ||= [];
+  data.revokedSessions ||= [];
   data.version = 1;
   ensureOwnerTeacher(data);
   return data;
 }
 
 async function load() {
-  if (cache) return cache;
+  // Blob is shared across functions. A process cache would hide sessions and
+  // class writes that another instance just saved.
+  if (cache && !blobToken()) return cache;
   if (blobToken()) {
     try {
       const fromBlob = await readBlob();

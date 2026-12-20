@@ -10,9 +10,11 @@ import { packFromLesson } from "../src/class/lessonPack.js";
 import { createIdeaGenerator, honorsLesson } from "../src/systems/ideaGen.js";
 import { makeStory } from "../src/systems/storyGen.js";
 import { ruleMistakes } from "../api/_mistakes.js";
+import { createHmac, randomBytes } from "node:crypto";
 
 const dir = await mkdtemp(path.join(tmpdir(), "pibo-class-"));
 process.env.PIBO_STORE_PATH = path.join(dir, "store.json");
+process.env.PIBO_SESSION_SECRET = randomBytes(32).toString("hex");
 
 const { demoSeed } = await import("../api/_seed.js");
 const { verifyPassword } = await import("../api/_auth.js");
@@ -154,11 +156,97 @@ assert.equal(clientSession(stale, { role: "teacher", accountId: demoTeacher.id }
 const staleList = await call(klass, "POST", { action: "list" }, "pibo_session=demo-teacher-session");
 assert.equal(staleList.statusCode, 401);
 
+await update((data) => {
+  data.sessions = [];
+});
+const splitList = await call(klass, "POST", { action: "list" }, teacherCookie);
+assert.equal(splitList.statusCode, 200, "class list must accept the teacher cookie even when this instance has no stored sessions");
+assert.ok(splitList.body.worlds.some((world) => world.code === "mint-garden" && world.demo));
+const splitPulse = await call(klass, "POST", { action: "pulse", seconds: 1 }, cookie(studentSigned));
+assert.equal(splitPulse.statusCode, 200, "student pulse must accept the student cookie even when this instance has no stored sessions");
+const tampered = `${teacherCookie.slice(0, -2)}aa`;
+const tamperedList = await call(klass, "POST", { action: "list" }, tampered);
+assert.equal(tamperedList.statusCode, 401);
+
+function forgedTeacherCookie(secret) {
+  const body = Buffer.from(JSON.stringify({
+    r: "teacher",
+    a: "t_paria",
+    e: Date.now() + 60_000,
+    n: "forged",
+  })).toString("base64url");
+  const mac = createHmac("sha256", secret).update(body).digest("base64url");
+  return `pibo_session=${body}.${mac}`;
+}
+
+for (const knownFallback of [
+  "pibo-local-session",
+  "pibo-session:pibo-world.vercel.app",
+  "pibo-session:www.pibo.world",
+]) {
+  const forged = await call(klass, "POST", { action: "list" }, forgedTeacherCookie(knownFallback));
+  assert.equal(forged.statusCode, 401, `forged cookie signed with ${knownFallback} must be rejected`);
+}
+
+const previousSecret = process.env.PIBO_SESSION_SECRET;
+const previousVercel = process.env.VERCEL;
+const previousAnthropic = process.env.ANTHROPIC_API_KEY;
+process.env.VERCEL = "1";
+delete process.env.PIBO_SESSION_SECRET;
+delete process.env.ANTHROPIC_API_KEY;
+const missingSecret = await call(klass, "POST", { action: "list" }, teacherCookie);
+assert.equal(missingSecret.statusCode, 401, "without a private secret, Vercel must not accept a session cookie");
+const missingSignin = await call(auth, "POST", { action: "teacher-signin", username: "pariateacher", password: teacherPassword }, "", "/api/auth");
+assert.equal(missingSignin.statusCode, 500, "without a private secret, Vercel must not issue a session cookie");
+
+process.env.ANTHROPIC_API_KEY = "test-anthropic-key-for-session-derivation";
+const derivedTeacher = await call(auth, "POST", { action: "teacher-signin", username: "pariateacher", password: teacherPassword }, "", "/api/auth");
+assert.equal(derivedTeacher.statusCode, 200, derivedTeacher.body?.error);
+assert.equal(derivedTeacher.body.role, "teacher");
+assert.equal(derivedTeacher.body.username, "pariateacher");
+const derivedTeacherCookie = cookie(derivedTeacher);
+assert.ok(derivedTeacherCookie);
+assert.equal(JSON.stringify(derivedTeacher.body).includes(process.env.ANTHROPIC_API_KEY), false);
+assert.equal(String(derivedTeacher.headers["set-cookie"] || "").includes(process.env.ANTHROPIC_API_KEY), false);
+const derivedList = await call(klass, "POST", { action: "list" }, derivedTeacherCookie);
+assert.equal(derivedList.statusCode, 200, "teacher list must work when the signing key is derived from ANTHROPIC_API_KEY");
+assert.ok(derivedList.body.worlds.some((world) => world.code === "mint-garden"));
+const derivedStudent = await call(auth, "POST", { action: "student-signin", username: "lina", password: "demo-class" }, "", "/api/auth");
+assert.equal(derivedStudent.statusCode, 200, derivedStudent.body?.error);
+assert.equal(derivedStudent.body.role, "student");
+const derivedDemo = await call(auth, "POST", { action: "teacher-signin", username: "demo", password: "demo-class" }, "", "/api/auth");
+assert.equal(derivedDemo.statusCode, 401);
+for (const knownFallback of [
+  "pibo-local-session",
+  "pibo-session:pibo-world.vercel.app",
+  "pibo-session:www.pibo.world",
+  process.env.ANTHROPIC_API_KEY,
+]) {
+  const forged = await call(klass, "POST", { action: "list" }, forgedTeacherCookie(knownFallback));
+  assert.equal(forged.statusCode, 401, "forged cookie signed with a public or raw key must be rejected");
+}
+
+if (previousSecret == null) delete process.env.PIBO_SESSION_SECRET;
+else process.env.PIBO_SESSION_SECRET = previousSecret;
+if (previousVercel == null) delete process.env.VERCEL;
+else process.env.VERCEL = previousVercel;
+if (previousAnthropic == null) delete process.env.ANTHROPIC_API_KEY;
+else process.env.ANTHROPIC_API_KEY = previousAnthropic;
+
+const signedOut = await call(auth, "POST", { action: "signout" }, teacherCookie, "/api/auth");
+assert.equal(signedOut.statusCode, 200);
+const reused = await call(klass, "POST", { action: "list" }, teacherCookie);
+assert.equal(reused.statusCode, 401, "a signed-out cookie must not open the teacher desk");
+const signedAgain = await call(auth, "POST", { action: "teacher-signin", username: "pariateacher", password: teacherPassword }, "", "/api/auth");
+assert.equal(signedAgain.statusCode, 200, signedAgain.body?.error);
+const teacherCookieAfter = cookie(signedAgain);
+assert.ok(teacherCookieAfter);
+
 const preview = await call(klass, "GET", null, "", "/api/class?code=mint-garden");
 assert.equal(preview.statusCode, 200);
 assert.equal(preview.body.name, "Mint Garden");
 
-const list = await call(klass, "POST", { action: "list" }, teacherCookie);
+const list = await call(klass, "POST", { action: "list" }, teacherCookieAfter);
 assert.equal(list.statusCode, 200);
 assert.ok(list.body.worlds.some((world) => world.code === "mint-garden" && world.demo));
 
@@ -167,7 +255,7 @@ const created = await call(klass, "POST", {
   name: "Friday Readers",
   description: "Short stories",
   level: "A2",
-}, teacherCookie);
+}, teacherCookieAfter);
 assert.equal(created.statusCode, 200);
 assert.ok(created.body.world.code);
 
@@ -180,7 +268,7 @@ const saved = await call(klass, "POST", {
   grammar: "I like\nI don't like",
   text: "Tell a friend about a pet.",
   active: true,
-}, teacherCookie);
+}, teacherCookieAfter);
 assert.equal(saved.statusCode, 200);
 assert.equal(saved.body.lessons[0].vocabulary[0], "cats");
 assert.equal(saved.body.lessons[0].active, true);
@@ -205,7 +293,7 @@ const logged = await call(klass, "POST", {
 assert.equal(logged.statusCode, 200);
 assert.equal(logged.body.mistakes >= 1, true);
 
-const detail = await call(klass, "POST", { action: "detail", worldId: created.body.world.id }, teacherCookie);
+const detail = await call(klass, "POST", { action: "detail", worldId: created.body.world.id }, teacherCookieAfter);
 const nova = detail.body.students.find((student) => student.username === "nova");
 assert.ok(nova);
 assert.ok(nova.mistakes.some((item) => item.kind === "grammar"));
@@ -221,7 +309,7 @@ const made = await call(klass, "POST", {
   username: "pio",
   password: "island-1",
   nickname: "Pio",
-}, teacherCookie);
+}, teacherCookieAfter);
 assert.equal(made.statusCode, 200);
 assert.ok(made.body.students.some((student) => student.username === "pio"));
 

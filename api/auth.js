@@ -10,7 +10,6 @@ import {
   SESSION_MS,
   clearCookie,
   hashPassword,
-  newToken,
   passwordProblem,
   readCookie,
   sessionCookie,
@@ -20,6 +19,7 @@ import { newId, readStore, update } from "./_store.js";
 import { packFromLesson } from "../src/class/lessonPack.js";
 import { cleanCode, cleanDisplayName, cleanUsername, validUsername } from "../src/class/codes.js";
 import { isOwnerTeacher } from "./_teacher.js";
+import { isRevokedSession, mintSession, readSignedSession, revokeSession } from "./_session.js";
 
 function send(res, status, body, cookie) {
   res.setHeader("Cache-Control", "no-store");
@@ -68,9 +68,11 @@ export function clientSession(data, session) {
 export async function sessionFromRequest(req) {
   const token = readCookie(req);
   if (!token) return null;
+  const session = readSignedSession(token);
+  if (!session) return null;
   const data = await readStore();
-  const now = Date.now();
-  return (data.sessions || []).find((item) => item.token === token && item.expiresAt > now) || null;
+  if (isRevokedSession(data, token)) return null;
+  return session;
 }
 
 function usernameTaken(data, username) {
@@ -81,9 +83,14 @@ function usernameTaken(data, username) {
 function openSession(data, role, accountId) {
   const now = Date.now();
   data.sessions = (data.sessions || []).filter((item) => item.expiresAt > now);
-  const token = newToken();
-  data.sessions.push({ token, role, accountId, expiresAt: now + SESSION_MS });
-  return token;
+  const minted = mintSession(role, accountId, now);
+  data.sessions.push({
+    token: minted.token,
+    role,
+    accountId,
+    expiresAt: minted.session.expiresAt,
+  });
+  return minted.token;
 }
 
 export default async function handler(req, res) {
@@ -111,7 +118,7 @@ async function route(req, res) {
   if (action === "signout") {
     const token = readCookie(req);
     await update((data) => {
-      data.sessions = (data.sessions || []).filter((item) => item.token !== token);
+      revokeSession(data, token);
     });
     send(res, 200, { ok: true }, clearCookie());
     return;
