@@ -22,7 +22,7 @@ export const CRITTER_FRAME_NAMES = [
 
 /**
  * Island friends you can talk to. `voice` is for the English tutor.
- * `hello` is the first line. `lines` are used when Claude is unavailable.
+ * `hello` is the first line. Backup chat replies live in npcTalk.js.
  */
 export const NPCS = {
   cat: {

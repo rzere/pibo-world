@@ -1,6 +1,7 @@
 import { cleanChat } from "./Chat.js";
 import { practiceLines } from "../class/lessonPack.js";
 import { reportEnglish } from "../class/report.js";
+import { backupReply } from "../data/npcTalk.js";
 import { morphBubble, typingDelayMs, typingDots, wait } from "./typingDots.js";
 
 const CHIPS = ["Hello!", "I am happy.", "What do you like?", "Goodbye!"];
@@ -157,7 +158,7 @@ export class NpcChat {
     this.input.value = "";
     if (text.includes("★")) {
       const token = this._token;
-      const line = "Let's use kind words. What do you like?";
+      const line = "Please use kind words. I want to be your friend.";
       this.messages.push({ who: "you", text: "…" });
       this._typing = true;
       this._setBusy(true);
@@ -208,13 +209,10 @@ export class NpcChat {
   }
 
   _backup() {
-    const friend = this.friend;
-    const said = this.messages.filter((m) => m.who === "you").length;
-    const last = [...this.messages].reverse().find((m) => m.who === "you");
-    if (last && /\b(bye|goodbye|see you|good night)\b/i.test(last.text)) {
-      return `Bye! Come talk to ${friend.name} again.`;
-    }
-    return friend.lines[said % friend.lines.length] || friend.hello;
+    const history = this.messages
+      .filter((m) => m.who === "you" || m.who === "npc")
+      .map((m) => ({ who: m.who, text: m.text }));
+    return backupReply(this.friend, history);
   }
 
   _setBusy(on) {
