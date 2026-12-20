@@ -18,6 +18,16 @@ export class Input {
       if (isTypingTarget(e.target)) {
         // still let Esc leave a hub even while a prompt is focused
         if (!e.repeat && e.code === "Escape") this._pressed.add(e.code);
+        // Empty chat is not a message yet. Space jumps, then the box lets go
+        // so the next Space keeps jumping. A box that already has letters
+        // keeps Space, so a sentence can still take a gap between words.
+        if (!e.repeat && e.code === "Space" && !e.isComposing && emptyChatJump(e.target)) {
+          e.preventDefault();
+          e.target.blur?.();
+          document.getElementById("scene")?.focus();
+          this._pressed.add("Space");
+          this.held.add("Space");
+        }
         return;
       }
       // avoid page scroll on arrows/space
@@ -98,4 +108,10 @@ function isTypingTarget(el) {
   if (!el || el === window || el === document.body) return false;
   const tag = el.tagName;
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+}
+
+/** True when the player chat box is focused and still blank. */
+export function emptyChatJump(el) {
+  if (!el?.classList?.contains("chat-input")) return false;
+  return String(el.value || "").length === 0;
 }

@@ -169,18 +169,48 @@ export class UI {
       e.preventDefault();
       this._onAction();
     });
-    this.el.jumpBtn?.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      const el = document.activeElement;
-      const tag = el?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el?.isContentEditable) return;
-      this.input?.press("Space");
-    });
+    this._bindJumpBtn();
     this.el.prompt.addEventListener("click", () => input.press("KeyE"));
     this.el.fact.addEventListener("click", () => this.closeFact());
     this._bindHold(this.el.climbUp, 1);
     this._bindHold(this.el.climbDown, -1);
     this._syncActionBtn();
+  }
+
+  /**
+   * Phone jump. pointerdown is the main path; touchstart covers iPhone Safari
+   * when a focused field would otherwise swallow the tap. Both can fire for
+   * one finger, so a short lock keeps that from counting as two jumps.
+   */
+  _bindJumpBtn() {
+    const btn = this.el.jumpBtn;
+    if (!btn) return;
+    const jump = (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const now = performance.now();
+      if (now - (this._jumpTapAt || 0) < 280) return;
+      this._jumpTapAt = now;
+      this._releaseTypingFocus();
+      this.input?.press("Space");
+    };
+    btn.addEventListener("pointerdown", jump);
+    btn.addEventListener("touchstart", jump, { passive: false });
+  }
+
+  /** Drop the phone keyboard so a jump tap is not lost to the text field. */
+  _releaseTypingFocus() {
+    const el = document.activeElement;
+    if (!el || el === document.body) {
+      document.getElementById("scene")?.focus();
+      return;
+    }
+    const tag = el.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable) {
+      el.blur();
+    }
+    document.getElementById("scene")?.focus();
   }
 
   _bindHold(el, dir) {
