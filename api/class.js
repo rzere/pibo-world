@@ -11,6 +11,7 @@ import { countTargets, detectMistakes, lessonTargets } from "./_mistakes.js";
 import { summarize } from "./_summary.js";
 import { newId, persistenceMode, readStore, update } from "./_store.js";
 import { cleanCode, cleanDisplayName, cleanUsername, makeCode, validUsername } from "../src/class/codes.js";
+import { isOwnerTeacher } from "./_teacher.js";
 
 function send(res, status, body) {
   res.setHeader("Cache-Control", "no-store");
@@ -153,7 +154,7 @@ async function teacherAction(res, session, action, body) {
 
   await update((data) => {
     const teacher = data.teachers.find((item) => item.id === session.accountId);
-    if (!teacher) {
+    if (!teacher || !isOwnerTeacher(teacher)) {
       status = 401;
       payload = { error: "Sign in first." };
       return;

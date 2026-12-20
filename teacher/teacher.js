@@ -130,7 +130,7 @@ function banner(demo) {
   if (!demo) return null;
   const node = el("div", "banner");
   node.append(el("strong", null, "Demo data. "));
-  node.append(document.createTextNode("Mint Garden and its four students are samples for the thesis, not real children. Demo sign-in is username demo (teacher) or lina, omar, mei, sam (students). Password for every demo account: demo-class."));
+  node.append(document.createTextNode("Mint Garden and its four students are samples for the thesis, not real children. Demo student usernames are lina, omar, mei, and sam. Password for those student accounts: demo-class."));
   return node;
 }
 
