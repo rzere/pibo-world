@@ -58,7 +58,7 @@ export class Pibo {
     this.flying = false;
     this.jumping = false;
     this.jumpT = 0;
-    this.jumpDur = 0.46;
+    this.jumpDur = 0.82;
     this.hop = 0;
     // Id of a jumpable rock he is standing on, or null when he is on the grass.
     this.platform = null;
@@ -245,8 +245,8 @@ export class Pibo {
     }
 
     // Space jumps. A scripted flight between islets ignores it, and so does
-    // free flight over the sea. Typing into a field never reaches this,
-    // because the input layer drops Space while a text box is focused.
+    // free flight over the sea. Space typed into a message never reaches this;
+    // an empty chat box still can, because that is not a message yet.
     if (!frozen && !this.flying && !this.jumping && input?.consume("Space")) {
       this._startJump();
     }
@@ -361,7 +361,7 @@ export class Pibo {
     } else if (this.jumping) {
       state = "idle";
       const arc = Math.sin(Math.min(1, this.jumpT / this.jumpDur) * Math.PI);
-      this.hop = arc * 2.5;
+      this.hop = arc * 5.0;
       // Crouch as he leaves the ground, stretch over the top, squash on landing.
       const crouch = arc < 0.35 ? 1 - arc * 0.35 : 1;
       sy = crouch * (1 + arc * 0.08);
@@ -399,7 +399,7 @@ export class Pibo {
       this.parachuteAnchor.position.set(0, top, 0);
     }
     if (this.shadow) {
-      const lifted = this.jumping ? this.hop / 2.5 : 0;
+      const lifted = this.jumping ? this.hop / 5.0 : 0;
       this.shadow.material.opacity = this.flying ? 0.34 : 0.58 * (1 - lifted * 0.45);
       const spread = this.flying ? 0.62 : state === "walk" ? 1 + (1 - sy) * 1.4 : 1;
       this.shadow.scale.set(spread * (1 - lifted * 0.18), this.flying ? 0.72 : 1, 1);
