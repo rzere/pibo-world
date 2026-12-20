@@ -10,6 +10,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { demoSeed } from "./_seed.js";
+import { ensureOwnerTeacher } from "./_teacher.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BLOB_PATH = "pibo-class-store.json";
@@ -99,6 +100,7 @@ function normalize(data) {
   data.lessons ||= [];
   data.sessions ||= [];
   data.version = 1;
+  ensureOwnerTeacher(data);
   return data;
 }
 

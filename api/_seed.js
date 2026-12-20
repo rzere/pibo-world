@@ -5,6 +5,7 @@
  */
 import { hashPassword } from "./_auth.js";
 import { countTargets, lessonTargets } from "./_mistakes.js";
+import { ownerTeacherRecord } from "./_teacher.js";
 
 function tally(student, lessons) {
   const targets = lessonTargets(lessons);
@@ -312,6 +313,7 @@ export function demoSeed() {
   return {
     version: 1,
     teachers: [
+      ownerTeacherRecord(),
       {
         id: "t_demo",
         username: "demo",
@@ -324,7 +326,7 @@ export function demoSeed() {
     worlds: [
       {
         id: "w_mint",
-        teacherId: "t_demo",
+        teacherId: "t_paria",
         name: "Mint Garden",
         description: "Thursday English. Food words, then the garden. Demo class for the thesis — these students are not real children.",
         level: "A1 · ages 9–10",

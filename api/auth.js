@@ -2,7 +2,7 @@
  * POST /api/auth  { action, username, password, name?, code?, nickname? }
  * GET  /api/auth  current session, or { role: null }
  *
- * Teachers sign themselves up. Students sign up with a class code.
+ * One teacher account can sign in. Students sign up with a class code.
  * No email is collected.
  */
 import { readBody } from "./_claude.js";
@@ -19,6 +19,7 @@ import {
 import { newId, readStore, update } from "./_store.js";
 import { packFromLesson } from "../src/class/lessonPack.js";
 import { cleanCode, cleanDisplayName, cleanUsername, validUsername } from "../src/class/codes.js";
+import { isOwnerTeacher } from "./_teacher.js";
 
 function send(res, status, body, cookie) {
   res.setHeader("Cache-Control", "no-store");
@@ -30,7 +31,7 @@ export function clientSession(data, session) {
   if (!session) return { role: null };
   if (session.role === "teacher") {
     const teacher = data.teachers.find((item) => item.id === session.accountId);
-    if (!teacher) return { role: null };
+    if (!teacher || !isOwnerTeacher(teacher)) return { role: null };
     return {
       role: "teacher",
       username: teacher.username,
@@ -116,12 +117,17 @@ async function route(req, res) {
     return;
   }
 
+  if (action === "teacher-signup") {
+    send(res, 403, { error: "Teacher accounts cannot be created." });
+    return;
+  }
+
   const username = cleanUsername(body.username);
   if (!validUsername(username)) {
     send(res, 400, { error: "Usernames are 3–16 letters, numbers, or hyphens." });
     return;
   }
-  if (action === "teacher-signup" || action === "student-signup") {
+  if (action === "student-signup") {
     const passwordError = passwordProblem(body.password);
     if (passwordError) {
       send(res, 400, { error: passwordError });
@@ -132,31 +138,12 @@ async function route(req, res) {
     return;
   }
 
-  if (action === "teacher-signup" || action === "student-signup") {
+  if (action === "student-signup") {
     let created = null;
     let error = "";
     await update((data) => {
       if (usernameTaken(data, username)) {
         error = "That username is taken. Try another.";
-        return;
-      }
-      if (action === "teacher-signup") {
-        const name = cleanDisplayName(body.name, 32);
-        if (name.length < 2) {
-          error = "Add the name students will see.";
-          return;
-        }
-        const teacher = {
-          id: newId("t"),
-          username,
-          name,
-          ...hashPassword(body.password),
-          demo: false,
-          createdAt: new Date().toISOString(),
-        };
-        data.teachers.push(teacher);
-        const token = openSession(data, "teacher", teacher.id);
-        created = { token, session: clientSession(data, { role: "teacher", accountId: teacher.id, expiresAt: Date.now() + SESSION_MS }) };
         return;
       }
       const code = cleanCode(body.code);
@@ -212,6 +199,10 @@ async function route(req, res) {
           ? "That username is a student. Choose I am a student."
           : "That username is a teacher. Choose I am a teacher.",
       });
+      return;
+    }
+    if (expected === "teacher" && !isOwnerTeacher(teacher)) {
+      send(res, 401, { error: "Username or password is wrong." });
       return;
     }
     let token = "";

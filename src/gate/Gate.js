@@ -77,7 +77,7 @@ class Gate {
     this.form({
       kicker: "Teacher",
       title: "Teacher sign in",
-      copy: "Use the username and password you created for your classes.",
+      copy: "Sign in with the teacher username and password.",
       fields: [
         input("username", "Username", "text", "username"),
         input("password", "Password", "password", "current-password"),
@@ -85,42 +85,10 @@ class Gate {
       submit: "Sign in",
       links: [
         ["Back", () => this.home()],
-        ["Create a teacher account", () => this.teacherSignup()],
       ],
       onSubmit: async (values, setError) => {
         const data = await postAuth({
           action: "teacher-signin",
-          username: values.username,
-          password: values.password,
-        });
-        if (data.error) {
-          setError(data.error);
-          return;
-        }
-        location.href = "/teacher/";
-      },
-    });
-  }
-
-  teacherSignup() {
-    this.form({
-      kicker: "Teacher",
-      title: "Create a teacher account",
-      copy: "No email. Pick a username and a password you can remember.",
-      fields: [
-        input("name", "Your name", "text", "name", "Ms. Lee"),
-        input("username", "Username", "text", "username"),
-        input("password", "Password", "password", "new-password"),
-      ],
-      submit: "Create account",
-      links: [
-        ["Back", () => this.teacherSignin()],
-        ["I already have an account", () => this.teacherSignin()],
-      ],
-      onSubmit: async (values, setError) => {
-        const data = await postAuth({
-          action: "teacher-signup",
-          name: values.name,
           username: values.username,
           password: values.password,
         });

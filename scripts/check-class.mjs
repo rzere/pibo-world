@@ -16,10 +16,15 @@ process.env.PIBO_STORE_PATH = path.join(dir, "store.json");
 
 const { demoSeed } = await import("../api/_seed.js");
 const { verifyPassword } = await import("../api/_auth.js");
+const { clientSession } = await import("../api/auth.js");
+const { readStore, update } = await import("../api/_store.js");
 const seed = demoSeed();
+seed.teachers = seed.teachers.filter((teacher) => teacher.username !== "pariateacher");
 await writeFile(process.env.PIBO_STORE_PATH, JSON.stringify(seed));
 const auth = (await import("../api/auth.js")).default;
 const klass = (await import("../api/class.js")).default;
+const teacherPassword = String(process.env.PIBO_TEACHER_PASSWORD || "");
+assert.ok(teacherPassword, "Set PIBO_TEACHER_PASSWORD to run the teacher sign-in check.");
 
 function res() {
   return {
@@ -96,20 +101,58 @@ assert.ok(wrong.some((item) => item.kind === "word" && item.pattern === "soda"))
 const fine = ruleMistakes("I like apples.", { vocabulary: food.vocabulary, grammar: food.grammar });
 assert.equal(fine.length, 0);
 
-const teacherAccount = seed.teachers[0];
-assert.equal(verifyPassword("demo-class", teacherAccount.passSalt, teacherAccount.passHash), true);
+const demoTeacher = seed.teachers.find((teacher) => teacher.username === "demo");
+assert.ok(demoTeacher);
+assert.equal(verifyPassword("demo-class", demoTeacher.passSalt, demoTeacher.passHash), true);
 assert.equal(seed.students.length, 4);
 assert.ok(seed.students.every((student) => student.demo));
 assert.ok((seed.students.find((student) => student.id === "s_lina").mistakes || []).length >= 2);
 
-const bad = await call(auth, "POST", { action: "teacher-signin", username: "demo", password: "nope" }, "", "/api/auth");
+const restored = await readStore();
+const owner = restored.teachers.find((teacher) => teacher.username === "pariateacher");
+assert.ok(owner, "owner teacher is restored when stored account data is missing");
+assert.equal(verifyPassword(teacherPassword, owner.passSalt, owner.passHash), true);
+assert.equal(owner.passHash === teacherPassword, false);
+assert.equal(owner.password, undefined);
+
+const bad = await call(auth, "POST", { action: "teacher-signin", username: "pariateacher", password: "nope" }, "", "/api/auth");
 assert.equal(bad.statusCode, 401);
 
-const signed = await call(auth, "POST", { action: "teacher-signin", username: "demo", password: "demo-class" }, "", "/api/auth");
-assert.equal(signed.statusCode, 200);
+const demoSignin = await call(auth, "POST", { action: "teacher-signin", username: "demo", password: "demo-class" }, "", "/api/auth");
+assert.equal(demoSignin.statusCode, 401);
+
+const signup = await call(auth, "POST", {
+  action: "teacher-signup",
+  username: "newteacher",
+  password: "island-1",
+  name: "Ms. New",
+}, "", "/api/auth");
+assert.equal(signup.statusCode, 403);
+
+const studentSigned = await call(auth, "POST", { action: "student-signin", username: "lina", password: "demo-class" }, "", "/api/auth");
+assert.equal(studentSigned.statusCode, 200, studentSigned.body?.error);
+assert.equal(studentSigned.body.role, "student");
+assert.equal(studentSigned.body.world?.code, "mint-garden");
+
+const signed = await call(auth, "POST", { action: "teacher-signin", username: "pariateacher", password: teacherPassword }, "", "/api/auth");
+assert.equal(signed.statusCode, 200, signed.body?.error);
 assert.equal(signed.body.role, "teacher");
+assert.equal(signed.body.username, "pariateacher");
 const teacherCookie = cookie(signed);
 assert.ok(teacherCookie);
+
+await update((data) => {
+  data.sessions.push({
+    token: "demo-teacher-session",
+    role: "teacher",
+    accountId: demoTeacher.id,
+    expiresAt: Date.now() + 60_000,
+  });
+});
+const stale = await readStore();
+assert.equal(clientSession(stale, { role: "teacher", accountId: demoTeacher.id }).role, null);
+const staleList = await call(klass, "POST", { action: "list" }, "pibo_session=demo-teacher-session");
+assert.equal(staleList.statusCode, 401);
 
 const preview = await call(klass, "GET", null, "", "/api/class?code=mint-garden");
 assert.equal(preview.statusCode, 200);

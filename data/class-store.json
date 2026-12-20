@@ -2,6 +2,15 @@
   "version": 1,
   "teachers": [
     {
+      "id": "t_paria",
+      "username": "pariateacher",
+      "name": "Paria",
+      "passSalt": "17e8f5619717edfa0459277b34d5d70e",
+      "passHash": "815b752790d58f3fe608febaf259fab66a38b308cda5838837f25025d3a1b77d",
+      "demo": false,
+      "createdAt": "2026-12-20T00:00:00.000Z"
+    },
+    {
       "id": "t_demo",
       "username": "demo",
       "name": "Ms. Demo",
@@ -14,7 +23,7 @@
   "worlds": [
     {
       "id": "w_mint",
-      "teacherId": "t_demo",
+      "teacherId": "t_paria",
       "name": "Mint Garden",
       "description": "Thursday English. Food words, then the garden. Demo class for the thesis — these students are not real children.",
       "level": "A1 · ages 9–10",

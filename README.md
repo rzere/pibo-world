@@ -35,8 +35,10 @@ pibo.world opens on a landing page with two doors: **I am a teacher** and
 **I am a student**. Each door has its own username and password. Nobody needs
 an email.
 
-- A teacher creates an account, then makes a **class world** (name, optional
-  description and level) and gets a short join code such as `mint-garden`.
+- The teacher desk is for one teacher account. New teacher accounts cannot
+  be created from the sign-in screen. After signing in, the teacher makes a
+  **class world** (name, optional description and level) and gets a short
+  join code such as `mint-garden`.
 - A student creates an account with that code, a username, and a password.
   A teacher can also create the student account and hand over the username
   and password. The student then lands in that class world.
@@ -49,11 +51,10 @@ an email.
 Passwords are hashed with scrypt and a unique salt. The session is an
 HttpOnly cookie (`pibo_session`) kept for 14 days.
 
-Demo accounts (sample people, not real children), password `demo-class`:
+Demo student accounts (sample people, not real children), password `demo-class`:
 
 | Who | Username |
 | --- | --- |
-| Teacher Ms. Demo | `demo` |
 | Students in Mint Garden | `lina`, `omar`, `mei`, `sam` |
 
 Class code for that world: `mint-garden`.
