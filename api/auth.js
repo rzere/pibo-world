@@ -19,7 +19,7 @@ import { newId, readStore, update } from "./_store.js";
 import { packFromLesson } from "../src/class/lessonPack.js";
 import { cleanCode, cleanDisplayName, cleanUsername, validUsername } from "../src/class/codes.js";
 import { isOwnerTeacher } from "./_teacher.js";
-import { mintSession, readSignedSession } from "./_session.js";
+import { isRevokedSession, mintSession, readSignedSession, revokeSession } from "./_session.js";
 
 function send(res, status, body, cookie) {
   res.setHeader("Cache-Control", "no-store");
@@ -68,7 +68,11 @@ export function clientSession(data, session) {
 export async function sessionFromRequest(req) {
   const token = readCookie(req);
   if (!token) return null;
-  return readSignedSession(token);
+  const session = readSignedSession(token);
+  if (!session) return null;
+  const data = await readStore();
+  if (isRevokedSession(data, token)) return null;
+  return session;
 }
 
 function usernameTaken(data, username) {
@@ -114,7 +118,7 @@ async function route(req, res) {
   if (action === "signout") {
     const token = readCookie(req);
     await update((data) => {
-      data.sessions = (data.sessions || []).filter((item) => item.token !== token);
+      revokeSession(data, token);
     });
     send(res, 200, { ok: true }, clearCookie());
     return;

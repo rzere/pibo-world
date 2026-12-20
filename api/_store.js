@@ -99,6 +99,7 @@ function normalize(data) {
   data.worlds ||= [];
   data.lessons ||= [];
   data.sessions ||= [];
+  data.revokedSessions ||= [];
   data.version = 1;
   ensureOwnerTeacher(data);
   return data;
