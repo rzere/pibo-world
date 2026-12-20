@@ -24,6 +24,7 @@ html, body {
 body { padding-bottom: 64px; }
 
 button, input, textarea { font: inherit; color: inherit; }
+button { white-space: nowrap; }
 
 .top {
   position: sticky;
@@ -61,7 +62,13 @@ button, input, textarea { font: inherit; color: inherit; }
   text-transform: uppercase;
 }
 
-.who { display: flex; align-items: center; gap: 12px; color: var(--ink-soft); }
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-soft);
+  flex: 0 0 auto;
+}
 
 #sign-out, .quiet, .ghost {
   padding: 8px 12px;
@@ -69,6 +76,11 @@ button, input, textarea { font: inherit; color: inherit; }
   border: 2px solid var(--line);
   border-radius: 999px;
   cursor: pointer;
+}
+
+#sign-out {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 #sign-out:hover, .quiet:hover, .ghost:hover { border-color: #5c4a3e; }
@@ -379,4 +391,17 @@ body.island-page main { width: min(1240px, calc(100% - 32px)); }
   h1 { font-size: 28px; }
   .world-card { flex-direction: column; align-items: flex-start; }
   .world-side { align-items: flex-start; }
+  .top {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .brand {
+    min-width: 0;
+    gap: 8px;
+    font-size: 17px;
+  }
+  .brand img { width: 38px; height: 38px; }
+  .brand span { white-space: nowrap; }
+  .who { gap: 8px; }
+  #sign-out { padding: 7px 11px; }
 }
