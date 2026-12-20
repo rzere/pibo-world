@@ -2,7 +2,7 @@ import { Game } from "./core/Game.js";
 import { UI } from "./ui/UI.js";
 import { Lobby } from "./ui/Lobby.js";
 import { Multiplayer } from "./net/Multiplayer.js";
-import { startClassPulse } from "./class/report.js";
+import { startClassPresence, startClassPulse } from "./class/report.js";
 
 /**
  * Starts the island after a student has signed in.
@@ -43,7 +43,10 @@ export async function startGame(entry) {
     title: entry.worldTitle,
     classJoin: entry.role !== "guest",
   });
-  if (entry.role !== "guest") startClassPulse();
+  if (entry.role !== "guest") {
+    startClassPulse();
+    startClassPresence(() => game.classSnapshot());
+  }
   document.documentElement.classList.add("playing");
   window.pibo = game;
 }

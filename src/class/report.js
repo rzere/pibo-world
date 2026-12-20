@@ -36,6 +36,34 @@ export function reportCreation({ kind, text, title, words } = {}) {
   });
 }
 
+export function reportVisit({ place, x, z } = {}) {
+  post({
+    action: "visit",
+    place: String(place || "home-island").slice(0, 32),
+    x: Number(x) || 0,
+    z: Number(z) || 0,
+  });
+}
+
+export function reportTalk({ animal, animalId, text } = {}) {
+  const name = String(animal || "").trim().slice(0, 24);
+  if (!name) return;
+  post({
+    action: "talk",
+    animal: name,
+    animalId: String(animalId || "").slice(0, 24),
+    text: String(text || "").replace(/\s+/g, " ").trim().slice(0, 400),
+  });
+}
+
+export function reportArcade({ kind, title } = {}) {
+  post({
+    action: "arcade",
+    kind: kind === "save" ? "save" : "play",
+    title: String(title || "").slice(0, 80),
+  });
+}
+
 export function startClassPulse() {
   const send = (start) => post({ action: "pulse", seconds: start ? 0 : 20, start: !!start });
   send(true);
@@ -48,5 +76,39 @@ export function startClassPulse() {
   return () => {
     clearInterval(timer);
     document.removeEventListener("visibilitychange", onHide);
+  };
+}
+
+export function startClassPresence(readSnapshot) {
+  let lastPlace = "";
+  const send = () => {
+    const snap = typeof readSnapshot === "function" ? readSnapshot() : null;
+    if (!snap) return;
+    const place = String(snap.place || "home-island").slice(0, 32);
+    const x = Number(snap.x) || 0;
+    const z = Number(snap.z) || 0;
+    post({
+      action: "presence",
+      place,
+      x,
+      z,
+      flying: !!snap.flying,
+    });
+    if (place && place !== lastPlace) {
+      lastPlace = place;
+      reportVisit({ place, x, z });
+    }
+  };
+  send();
+  const timer = setInterval(send, 8000);
+  const onHide = () => {
+    if (document.visibilityState === "hidden") send();
+  };
+  document.addEventListener("visibilitychange", onHide);
+  window.addEventListener("pagehide", send);
+  return () => {
+    clearInterval(timer);
+    document.removeEventListener("visibilitychange", onHide);
+    window.removeEventListener("pagehide", send);
   };
 }

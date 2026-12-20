@@ -12,6 +12,15 @@ import { summarize } from "./_summary.js";
 import { newId, persistenceMode, readStore, update } from "./_store.js";
 import { cleanCode, cleanDisplayName, cleanUsername, makeCode, validUsername } from "../src/class/codes.js";
 import { isOwnerTeacher } from "./_teacher.js";
+import {
+  emptyActivity,
+  recordArcade,
+  recordPresence,
+  recordSession,
+  recordTalk,
+  recordVisit,
+  viewActivity,
+} from "./_activity.js";
 
 function send(res, status, body) {
   res.setHeader("Cache-Control", "no-store");
@@ -53,6 +62,7 @@ function viewStudent(student) {
     lines: [...(student.lines || [])].sort((a, b) => String(b.at).localeCompare(String(a.at))),
     creations: [...(student.creations || [])].sort((a, b) => String(b.at).localeCompare(String(a.at))),
     mistakes: [...(student.mistakes || [])].sort((a, b) => String(b.at).localeCompare(String(a.at))),
+    ...viewActivity(student),
   };
 }
 
@@ -191,7 +201,7 @@ async function teacherAction(res, session, action, body) {
       return;
     }
 
-    if (action === "detail" || action === "updateWorld" || action === "deleteWorld" || action === "saveLesson" || action === "deleteLesson" || action === "createStudent") {
+    if (action === "island" || action === "detail" || action === "updateWorld" || action === "deleteWorld" || action === "saveLesson" || action === "deleteLesson" || action === "createStudent") {
       const world = own(String(body.worldId || ""));
       if (!world) {
         status = 404;
@@ -302,6 +312,7 @@ async function teacherAction(res, session, action, body) {
           lines: [],
           creations: [],
           mistakes: [],
+          ...emptyActivity(),
         };
         data.students.push(student);
       }
@@ -329,7 +340,8 @@ async function teacherAction(res, session, action, body) {
 }
 
 async function studentAction(res, session, action, body) {
-  if (action !== "pulse" && action !== "logEnglish" && action !== "logCreation") {
+  const studentActions = new Set(["pulse", "logEnglish", "logCreation", "presence", "visit", "talk", "arcade"]);
+  if (!studentActions.has(action)) {
     send(res, 403, { error: "Students use the island, not the teacher desk." });
     return;
   }
@@ -360,8 +372,31 @@ async function studentAction(res, session, action, body) {
 
     if (action === "pulse") {
       const seconds = Math.max(0, Math.min(30, Number(body.seconds) || 0));
-      if (body.start) student.sessions = (student.sessions || 0) + 1;
+      if (body.start) {
+        student.sessions = (student.sessions || 0) + 1;
+        recordSession(student, now);
+      }
       student.activeMs = (student.activeMs || 0) + seconds * 1000;
+      return;
+    }
+
+    if (action === "presence") {
+      recordPresence(student, body, now);
+      return;
+    }
+    if (action === "visit") {
+      recordVisit(student, body, now);
+      return;
+    }
+    if (action === "talk") {
+      if (!recordTalk(student, body, now)) {
+        status = 400;
+        payload = { error: "Name the animal." };
+      }
+      return;
+    }
+    if (action === "arcade") {
+      recordArcade(student, body, now);
       return;
     }
 

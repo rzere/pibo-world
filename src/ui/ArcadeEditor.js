@@ -3,7 +3,7 @@ import { createArcadeAssistant, templateArcadeStitch } from "../systems/arcadeAs
 import { read, normalizeSteps, normalizeSpec } from "../systems/gameSpec.js";
 import { createTreasurePlay } from "../systems/treasureRuntime.js";
 import { loadAuthorshipLog, saveAuthorshipLog, downloadJson } from "../systems/arcadeLog.js";
-import { reportEnglish } from "../class/report.js";
+import { reportArcade, reportEnglish } from "../class/report.js";
 
 const SAVE_KEY = "pibo.arcade.spec";
 const EDIT_STEPS = ["sticker", "goal", "key", "treasure", "order", "clue0", "clue1"];
@@ -540,6 +540,7 @@ export class ArcadeEditor {
     this.menuOpen = false;
     this._screenMessage = "Tap a picture.";
     this.log.add("play", { id: this.spec.id }, "child");
+    reportArcade({ kind: "play", title: this.spec?.title || "Arcade game" });
     this._render();
   }
 
@@ -580,6 +581,7 @@ export class ArcadeEditor {
     localStorage.setItem(SAVE_KEY, JSON.stringify(this.spec));
     saveAuthorshipLog(this.log, { specId: this.spec?.id, lessonId: this.lesson.id });
     this.log.add("save", { id: this.spec.id }, "child");
+    reportArcade({ kind: "save", title: this.spec?.title || "Arcade game" });
     saveAuthorshipLog(this.log, { specId: this.spec?.id, lessonId: this.lesson.id });
     this.menuOpen = false;
     this._pendingToast = "Saved in this browser";

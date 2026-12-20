@@ -302,6 +302,61 @@ assert.equal(nova.passHash, undefined);
 
 const blocked = await call(klass, "POST", { action: "list" }, studentCookie);
 assert.equal(blocked.statusCode, 403);
+const studentIsland = await call(klass, "POST", { action: "island", worldId: created.body.world.id }, studentCookie);
+assert.equal(studentIsland.statusCode, 403);
+const studentDetail = await call(klass, "POST", { action: "detail", worldId: created.body.world.id }, studentCookie);
+assert.equal(studentDetail.statusCode, 403);
+
+const walked = await call(klass, "POST", {
+  action: "presence",
+  x: 1.68,
+  z: 3.95,
+  place: "home-island",
+}, studentCookie);
+assert.equal(walked.statusCode, 200, walked.body?.error);
+const visited = await call(klass, "POST", {
+  action: "visit",
+  x: -0.33,
+  z: -3.05,
+  place: "library",
+}, studentCookie);
+assert.equal(visited.statusCode, 200, visited.body?.error);
+const talked = await call(klass, "POST", {
+  action: "talk",
+  animal: "Cat",
+  animalId: "cat",
+  text: "I like cats.",
+}, studentCookie);
+assert.equal(talked.statusCode, 200, talked.body?.error);
+const played = await call(klass, "POST", {
+  action: "arcade",
+  kind: "play",
+  title: "Cat hunt",
+}, studentCookie);
+assert.equal(played.statusCode, 200, played.body?.error);
+
+const mintIsland = await call(klass, "POST", { action: "island", worldId: "w_mint" }, teacherCookieAfter);
+assert.equal(mintIsland.statusCode, 200, mintIsland.body?.error);
+assert.equal(mintIsland.body.world.name, "Mint Garden");
+assert.deepEqual(
+  mintIsland.body.students.map((student) => student.nickname).sort(),
+  ["Lina", "Mei", "Omar", "Sam"],
+);
+assert.ok(mintIsland.body.students.every((student) => student.worldId === "w_mint"));
+const lina = mintIsland.body.students.find((student) => student.username === "lina");
+assert.ok(lina.presence);
+assert.ok((lina.visits || []).length >= 1);
+assert.ok((lina.talks || []).some((item) => item.animal === "Cat"));
+assert.ok((lina.timeline || []).length >= 1);
+
+const novaIsland = await call(klass, "POST", { action: "island", worldId: created.body.world.id }, teacherCookieAfter);
+const novaSeen = novaIsland.body.students.find((student) => student.username === "nova");
+assert.equal(novaSeen.presence.place, "library");
+assert.ok(novaSeen.visits.some((item) => item.place === "library"));
+assert.ok(novaSeen.talks.some((item) => item.animal === "Cat" && item.text === "I like cats."));
+assert.ok(novaSeen.arcade.some((item) => item.kind === "play"));
+assert.equal(novaSeen.worldId, created.body.world.id);
+assert.equal(novaSeen.passHash, undefined);
 
 const made = await call(klass, "POST", {
   action: "createStudent",

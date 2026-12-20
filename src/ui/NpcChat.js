@@ -1,6 +1,6 @@
 import { cleanChat } from "./Chat.js";
 import { practiceLines } from "../class/lessonPack.js";
-import { reportEnglish } from "../class/report.js";
+import { reportEnglish, reportTalk } from "../class/report.js";
 import { backupReply } from "../data/npcTalk.js";
 import { morphBubble, typingDelayMs, typingDots, wait } from "./typingDots.js";
 
@@ -38,6 +38,7 @@ export class NpcChat {
     this._token = (this._token || 0) + 1;
     const token = this._token;
     this.friend = friend;
+    reportTalk({ animal: friend.name, animalId: friend.id });
     this.messages = [];
     this._typing = true;
     this.emoji.textContent = friend.emoji || "🐾";
@@ -169,6 +170,7 @@ export class NpcChat {
     }
     this.messages.push({ who: "you", text });
     reportEnglish(text, "practice");
+    reportTalk({ animal: this.friend.name, animalId: this.friend.id, text });
     this._render();
     this._ask();
   }

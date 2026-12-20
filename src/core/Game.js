@@ -94,6 +94,31 @@ export class Game {
     return { x: this.pibo.x, z: this.pibo.z };
   }
 
+  classSnapshot() {
+    if (!this.pibo) return null;
+    return {
+      x: this.pibo.x,
+      z: this.pibo.z,
+      flying: !!this.pibo.flying,
+      place: this.currentPlace(),
+    };
+  }
+
+  currentPlace() {
+    if (this.studio?.active) return "lighthouse";
+    if (this.libraryRoom?.active || this.ui?.isLibraryOpen) return "library";
+    if (this.hall?.isOpen) return "arcade";
+    if (this.ui?.isArtOpen) return "art-room";
+    if (this.ui?.isTrophyOpen) return "my-room";
+    if (this.market?.isOpen) return "market";
+    const x = this.pibo?.x || 0;
+    const z = this.pibo?.z || 0;
+    if (this.pibo?.flying) return "sea";
+    if (Math.hypot(x - LAYOUT.arcade.x, z - LAYOUT.arcade.z) < 4.2) return "arcade-islet";
+    if (Math.hypot(x - LAYOUT.lighthouse.x, z - LAYOUT.lighthouse.z) < 4.2) return "lighthouse-islet";
+    return "home-island";
+  }
+
   _initRenderer() {
     const renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
