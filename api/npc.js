@@ -1,5 +1,6 @@
 import { NPCS } from "../src/data/critters.js";
-import { askClaudeJSON, hasKey, readBody } from "./_claude.js";
+import { backupReply } from "../src/data/npcTalk.js";
+import { askClaudeJSON, extractJsonString, hasKey, readBody } from "./_claude.js";
 
 /**
  * POST /api/npc  { id, history: [{ who: "you"|"npc", text }] }
@@ -18,15 +19,12 @@ function cleanHistory(raw) {
   return out;
 }
 
-function saidGoodbye(history) {
-  const last = [...history].reverse().find((turn) => turn.who === "you");
-  return !!last && /\b(bye|goodbye|good-bye|see you|good night)\b/i.test(last.text);
+function lastTurn(history, who) {
+  return [...history].reverse().find((turn) => turn.who === who) || null;
 }
 
 function backup(friend, history) {
-  if (saidGoodbye(history)) return `Bye! Come talk to ${friend.name} again.`;
-  const n = history.filter((turn) => turn.who === "you").length;
-  return friend.lines[n % friend.lines.length];
+  return backupReply(friend, history);
 }
 
 function lessonBlock(lesson) {
@@ -43,25 +41,34 @@ Class material for this week:
 - Words to practice: ${words.join(", ") || "(none)"}
 - Grammar to practice: ${grammar || "(none)"}
 - Topic: ${topic || "(none)"}
-Ask about these words and this grammar when you can. Other kind, simple English is fine too.
+Use these words only when they fit what the learner just said. Do not change the topic just to use a class word.
 `;
 }
 
-function promptFor(friend, history, lesson) {
+export function promptFor(friend, history, lesson) {
   const lines = history
     .map((turn) => `${turn.who === "you" ? "Learner" : friend.name}: ${turn.text}`)
     .join("\n");
+  const lastLearner = lastTurn(history, "you")?.text || "";
+  const lastNpc = lastTurn(history, "npc")?.text || "";
   return `You are ${friend.name}, ${friend.voice}
-You live on a cozy island in Pibo World. A child is practicing beginner English with you.
+You live on a cozy island in Pibo World. A child aged 9-12 is practicing beginner English with you.
+
+The animal's last line: ${lastNpc || "(none)"}
+The learner's last line: ${lastLearner || "(none)"}
 
 Rules:
+- Reply to the learner's last line first. Stay on that same topic.
+- If the learner answered your last question, acknowledge that answer in your reply.
+- If the learner asked a question, answer it. Do not ignore the question.
+- If the learner was rude, unkind, or used an insult, respond kindly to that remark. Ask them to use kind words. Do not jump to a new topic such as colors, food, or the weather.
+- If the learner said goodbye, say a short goodbye and do not ask a question.
 - Use simple English a beginner can read. One or two short sentences. Under 28 words.
-- Ask one easy question so they can answer, unless they said goodbye. If they said goodbye, say a short goodbye and do not ask a question.
-- Stay kind. Never scold, never mention grades or mistakes.
+- A follow-up question is optional. Ask one only when it continues the same topic.
+- Stay kind. Never scold, never mention grades.
 - If their last line has a small English slip, put a gentle model in "note", exactly like "You can say: I am happy." If their English is fine, or they only said hello, "note" is "".
 - Do not repeat the note inside "say". "say" continues the chat in character.
-- Kid-safe topics only: greetings, feelings, food, colors, animals, weather, counting, and this island. If they ask for something else, kindly steer back to those.
-- No brands, no scare, no romance.
+- Kid-safe only. No brands, no scare, no romance.
 ${lessonBlock(lesson)}
 Reply with only this JSON on one line, no markdown: {"say":"...","note":"..."}
 
@@ -69,12 +76,46 @@ Conversation:
 ${lines}`;
 }
 
-function cleanReply(json, friend, history) {
-  const say = String(json?.say || "").replace(/\s+/g, " ").trim().slice(0, 240);
+function tidySay(say) {
+  let text = String(say || "").replace(/\s+/g, " ").trim().slice(0, 240);
+  if (text && !/[.!?]"?$/.test(text)) {
+    const cut = Math.max(text.lastIndexOf("."), text.lastIndexOf("!"), text.lastIndexOf("?"));
+    if (cut >= 12) text = text.slice(0, cut + 1);
+  }
+  return text;
+}
+
+export function recoverNpcJson(text) {
+  const say = tidySay(extractJsonString(text, "say"));
+  if (!say) return null;
+  return { say, note: extractJsonString(text, "note") };
+}
+
+export function cleanReply(json, friend, history) {
+  const say = tidySay(json?.say);
   let note = String(json?.note || "").replace(/\s+/g, " ").trim().slice(0, 140);
   if (!note || note === say) note = "";
   if (note && !/^you can say:/i.test(note)) note = `You can say: ${note.replace(/^["']|["']$/g, "")}`;
   return { say: say || backup(friend, history), note };
+}
+
+async function askNpcJSON(prompt) {
+  const options = {
+    maxTokens: 800,
+    timeoutMs: 12000,
+    thinking: "disabled",
+    effort: "low",
+    recover: recoverNpcJson,
+  };
+  try {
+    return await askClaudeJSON(prompt, options);
+  } catch (err) {
+    const message = String(err.message || err);
+    if (/anthropic 400/.test(message) && /thinking/i.test(message)) {
+      return askClaudeJSON(prompt, { ...options, thinking: undefined, maxTokens: 2048 });
+    }
+    throw err;
+  }
 }
 
 export default async function handler(req, res) {
@@ -96,9 +137,9 @@ export default async function handler(req, res) {
     return;
   }
   try {
-    const { json, model } = await askClaudeJSON(promptFor(friend, history, lesson), { maxTokens: 280, timeoutMs: 12000 });
+    const { json, model } = await askNpcJSON(promptFor(friend, history, lesson));
     res.status(200).json({ ...cleanReply(json, friend, history), source: "claude", model });
-  } catch (err) {
-    res.status(200).json({ ...fallback, reason: String(err.message || err).slice(0, 180) });
+  } catch {
+    res.status(200).json(fallback);
   }
 }
