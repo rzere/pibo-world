@@ -50,7 +50,7 @@ an email.
 
 Passwords are hashed with scrypt and a unique salt. The session is an
 HttpOnly cookie (`pibo_session`) kept for 14 days. The cookie is signed with
-`PIBO_SESSION_SECRET`, so `/api/class` can recognise a signed-in teacher or
+a private server secret, so `/api/class` can recognise a signed-in teacher or
 student even when that function cannot see the sign-in function's temporary
 disk. Sign-out clears the cookie and records that token as revoked.
 
@@ -71,12 +71,13 @@ The class record is one JSON document.
   The class file is stored as a private blob (password hashes stay off the
   public web). Without that token the demo file can still be read, but new
   worlds and new mistakes disappear when the function sleeps.
-- **On Vercel**, set `PIBO_SESSION_SECRET` to a private random string of at
-  least 32 characters, for example the output of `openssl rand -hex 32`.
-  Add it for Production and Preview, then redeploy. The signing key is never
-  taken from the deployment hostname or from a value stored in this
-  repository. If the secret is missing on Vercel, sign-in cookies are not
-  issued.
+- **On Vercel**, session cookies are signed with `PIBO_SESSION_SECRET` when
+  that private value is set and at least 32 characters. Otherwise the signing
+  key is derived from `ANTHROPIC_API_KEY` with HMAC-SHA256 and the message
+  `pibo-world session signing v1`. The API key itself is never placed in the
+  cookie, logs, or responses. The signing key is never taken from the
+  deployment hostname or from a value stored in this repository. If neither
+  private secret is set on Vercel, sign-in cookies are not issued.
 - **Mistake language model** (optional): set `ANTHROPIC_API_KEY`, the same key
   the animal chat and the lighthouse already use. With no key, a small rule
   checker still logs clear grammar slips, near-miss spellings, and words

@@ -190,13 +190,48 @@ for (const knownFallback of [
 
 const previousSecret = process.env.PIBO_SESSION_SECRET;
 const previousVercel = process.env.VERCEL;
+const previousAnthropic = process.env.ANTHROPIC_API_KEY;
 process.env.VERCEL = "1";
 delete process.env.PIBO_SESSION_SECRET;
+delete process.env.ANTHROPIC_API_KEY;
 const missingSecret = await call(klass, "POST", { action: "list" }, teacherCookie);
 assert.equal(missingSecret.statusCode, 401, "without a private secret, Vercel must not accept a session cookie");
-process.env.PIBO_SESSION_SECRET = previousSecret;
+const missingSignin = await call(auth, "POST", { action: "teacher-signin", username: "pariateacher", password: teacherPassword }, "", "/api/auth");
+assert.equal(missingSignin.statusCode, 500, "without a private secret, Vercel must not issue a session cookie");
+
+process.env.ANTHROPIC_API_KEY = "test-anthropic-key-for-session-derivation";
+const derivedTeacher = await call(auth, "POST", { action: "teacher-signin", username: "pariateacher", password: teacherPassword }, "", "/api/auth");
+assert.equal(derivedTeacher.statusCode, 200, derivedTeacher.body?.error);
+assert.equal(derivedTeacher.body.role, "teacher");
+assert.equal(derivedTeacher.body.username, "pariateacher");
+const derivedTeacherCookie = cookie(derivedTeacher);
+assert.ok(derivedTeacherCookie);
+assert.equal(JSON.stringify(derivedTeacher.body).includes(process.env.ANTHROPIC_API_KEY), false);
+assert.equal(String(derivedTeacher.headers["set-cookie"] || "").includes(process.env.ANTHROPIC_API_KEY), false);
+const derivedList = await call(klass, "POST", { action: "list" }, derivedTeacherCookie);
+assert.equal(derivedList.statusCode, 200, "teacher list must work when the signing key is derived from ANTHROPIC_API_KEY");
+assert.ok(derivedList.body.worlds.some((world) => world.code === "mint-garden"));
+const derivedStudent = await call(auth, "POST", { action: "student-signin", username: "lina", password: "demo-class" }, "", "/api/auth");
+assert.equal(derivedStudent.statusCode, 200, derivedStudent.body?.error);
+assert.equal(derivedStudent.body.role, "student");
+const derivedDemo = await call(auth, "POST", { action: "teacher-signin", username: "demo", password: "demo-class" }, "", "/api/auth");
+assert.equal(derivedDemo.statusCode, 401);
+for (const knownFallback of [
+  "pibo-local-session",
+  "pibo-session:pibo-world.vercel.app",
+  "pibo-session:www.pibo.world",
+  process.env.ANTHROPIC_API_KEY,
+]) {
+  const forged = await call(klass, "POST", { action: "list" }, forgedTeacherCookie(knownFallback));
+  assert.equal(forged.statusCode, 401, "forged cookie signed with a public or raw key must be rejected");
+}
+
+if (previousSecret == null) delete process.env.PIBO_SESSION_SECRET;
+else process.env.PIBO_SESSION_SECRET = previousSecret;
 if (previousVercel == null) delete process.env.VERCEL;
 else process.env.VERCEL = previousVercel;
+if (previousAnthropic == null) delete process.env.ANTHROPIC_API_KEY;
+else process.env.ANTHROPIC_API_KEY = previousAnthropic;
 
 const signedOut = await call(auth, "POST", { action: "signout" }, teacherCookie, "/api/auth");
 assert.equal(signedOut.statusCode, 200);

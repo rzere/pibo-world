@@ -44,9 +44,17 @@ function localSecret() {
   return cachedLocalSecret;
 }
 
+function derivedFromAnthropic() {
+  const apiKey = String(process.env.ANTHROPIC_API_KEY || "").trim();
+  if (!apiKey) return "";
+  return createHmac("sha256", apiKey).update("pibo-world session signing v1").digest("hex");
+}
+
 export function sessionSecret() {
   const explicit = usableSecret(process.env.PIBO_SESSION_SECRET);
   if (explicit) return explicit;
+  const derived = derivedFromAnthropic();
+  if (derived) return derived;
   if (process.env.VERCEL) return "";
   return localSecret();
 }
@@ -73,7 +81,7 @@ function safeEqual(left, right) {
 export function mintSession(role, accountId, now = Date.now()) {
   const secret = sessionSecret();
   if (!secret) {
-    throw new Error("PIBO_SESSION_SECRET is not set.");
+    throw new Error("No private session signing secret is configured.");
   }
   const session = {
     role,
