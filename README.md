@@ -49,7 +49,9 @@ an email.
   stories, and the lighthouse idea prompts. The island UI itself is unchanged.
 
 Passwords are hashed with scrypt and a unique salt. The session is an
-HttpOnly cookie (`pibo_session`) kept for 14 days.
+HttpOnly cookie (`pibo_session`) kept for 14 days. The cookie is signed, so
+`/api/class` can recognise a signed-in teacher or student even when that
+function cannot see the sign-in function's temporary disk.
 
 Demo student accounts (sample people, not real children), password `demo-class`:
 
@@ -68,6 +70,8 @@ The class record is one JSON document.
   The class file is stored as a private blob (password hashes stay off the
   public web). Without that token the demo file can still be read, but new
   worlds and new mistakes disappear when the function sleeps.
+- Optional: set `PIBO_SESSION_SECRET` to a long random string. If it is
+  unset, the Blob token is used when present, otherwise the deployment id.
 - **Mistake language model** (optional): set `ANTHROPIC_API_KEY`, the same key
   the animal chat and the lighthouse already use. With no key, a small rule
   checker still logs clear grammar slips, near-miss spellings, and words

@@ -154,6 +154,18 @@ assert.equal(clientSession(stale, { role: "teacher", accountId: demoTeacher.id }
 const staleList = await call(klass, "POST", { action: "list" }, "pibo_session=demo-teacher-session");
 assert.equal(staleList.statusCode, 401);
 
+await update((data) => {
+  data.sessions = [];
+});
+const splitList = await call(klass, "POST", { action: "list" }, teacherCookie);
+assert.equal(splitList.statusCode, 200, "class list must accept the teacher cookie even when this instance has no stored sessions");
+assert.ok(splitList.body.worlds.some((world) => world.code === "mint-garden" && world.demo));
+const splitPulse = await call(klass, "POST", { action: "pulse", seconds: 1 }, cookie(studentSigned));
+assert.equal(splitPulse.statusCode, 200, "student pulse must accept the student cookie even when this instance has no stored sessions");
+const tampered = `${teacherCookie.slice(0, -2)}aa`;
+const tamperedList = await call(klass, "POST", { action: "list" }, tampered);
+assert.equal(tamperedList.statusCode, 401);
+
 const preview = await call(klass, "GET", null, "", "/api/class?code=mint-garden");
 assert.equal(preview.statusCode, 200);
 assert.equal(preview.body.name, "Mint Garden");
