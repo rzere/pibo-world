@@ -23,6 +23,18 @@ const MARKET_SPOTS = [
   { x: 732, y: 404, w: 64 },
 ];
 
+/** Quest stars sit on the cream wall, clear of the window, shelves, and stools. */
+const STAR_SPOTS = [
+  { x: 168, y: 318 },
+  { x: 228, y: 304 },
+  { x: 292, y: 296 },
+  { x: 356, y: 308 },
+  { x: 210, y: 258 },
+  { x: 274, y: 246 },
+  { x: 338, y: 246 },
+  { x: 402, y: 258 },
+];
+
 /** Free spots for decoration: two stools, two shelf ends. */
 const SPOTS = [
   { x: 412, y: 500, size: 84 },
@@ -125,6 +137,14 @@ export class TrophyRoom {
       this.root.appendChild(node);
       this.placed.push({ ...t, el: node });
     }
+    this.stars = STAR_SPOTS.map((spot) => {
+      const node = el("div", "trophy-slot quest-wall-star hidden");
+      node.append(starSvg(), el("span", "trophy-shadow"));
+      this.root.appendChild(node);
+      return { ...spot, w: 46, el: node };
+    });
+    this._starCount = 0;
+
     this.market = MARKET_SPOTS.map((spot) => {
       const node = el("div", "trophy-slot hidden");
       const img = el("img", "trophy-sprite");
@@ -186,6 +206,15 @@ export class TrophyRoom {
         spot.el.title = t.title;
       }
     });
+  }
+
+  /** Pin earned quest stars on the wall. Pass 0 while visiting someone else. */
+  setStars(count) {
+    const n = Math.max(0, Math.min(this.stars.length, count | 0));
+    if (n === this._starCount) return;
+    this._starCount = n;
+    this.stars.forEach((star, i) => star.el.classList.toggle("hidden", i >= n));
+    this.layout();
   }
 
   close() {
@@ -290,6 +319,11 @@ export class TrophyRoom {
       t.el.style.top = `${oy + t.y * cover}px`;
       t.el.style.width = `${t.w * cover}px`;
     }
+    for (const t of this.stars) {
+      t.el.style.left = `${ox + t.x * cover}px`;
+      t.el.style.top = `${oy + t.y * cover}px`;
+      t.el.style.width = `${t.w * cover}px`;
+    }
     for (const t of this.market) {
       t.el.style.left = `${ox + t.x * cover}px`;
       t.el.style.top = `${oy + t.y * cover}px`;
@@ -309,6 +343,22 @@ export class TrophyRoom {
       height: `${ry * 2 * cover}px`,
     });
   }
+}
+
+/** How many quest stars to pin on the wall. Zero hides them (a friend's room). */
+export function starSvg() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("class", "quest-wall-svg");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", "M12 2.2l2.6 6.1 6.6.6-5 4.3 1.5 6.5L12 16.6 6.3 19.7 7.8 13.2 2.8 8.9l6.6-.6L12 2.2z");
+  path.setAttribute("fill", "#ffc83d");
+  path.setAttribute("stroke", "#e0941a");
+  path.setAttribute("stroke-width", "1.15");
+  path.setAttribute("stroke-linejoin", "round");
+  svg.appendChild(path);
+  return svg;
 }
 
 function arrowIcon() {

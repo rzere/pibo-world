@@ -233,6 +233,16 @@ export function demoSeed() {
           detector: "demo",
         },
       ],
+      stars: 6,
+      questActive: ["talk-fox", "visit-market", "play-arcade"],
+      quests: [
+        { id: "talk-cat", at: "2026-11-24T10:06:00.000Z" },
+        { id: "visit-my-room", at: "2026-11-24T10:12:00.000Z" },
+        { id: "visit-art", at: "2026-11-25T11:20:00.000Z" },
+        { id: "library-story", at: "2026-11-25T11:31:00.000Z" },
+        { id: "talk-friend", at: "2026-11-26T15:22:00.000Z" },
+        { id: "visit-library", at: "2026-11-26T15:28:00.000Z" },
+      ],
     },
     {
       id: "s_omar",
@@ -306,6 +316,12 @@ export function demoSeed() {
           suggestion: "I like milk.",
           detector: "demo",
         },
+      ],
+      stars: 2,
+      questActive: ["visit-art", "talk-bunny", "fly-sea"],
+      quests: [
+        { id: "visit-arcade", at: "2026-11-23T13:10:00.000Z" },
+        { id: "play-arcade", at: "2026-11-26T14:12:00.000Z" },
       ],
     },
     {

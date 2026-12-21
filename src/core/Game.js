@@ -336,7 +336,10 @@ export class Game {
   start() {
     this.animalBubbles = new SpeechBubbles({ camera: this.camera, canvas: this.canvas });
     this.ui.npc.onSpeak = (event) => this._onAnimalSpeak(event);
-    this.renderer.setAnimationLoop(() => this._frame());
+    this.renderer.setAnimationLoop(() => {
+      this._frame();
+      this.quests?.tick();
+    });
     this._maybeBootStudio();
   }
 

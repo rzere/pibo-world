@@ -11,6 +11,13 @@ import { createIdeaGenerator, honorsLesson } from "../src/systems/ideaGen.js";
 import { makeStory } from "../src/systems/storyGen.js";
 import { ruleMistakes } from "../api/_mistakes.js";
 import { createHmac, randomBytes } from "node:crypto";
+import {
+  applyContext,
+  applyEvent,
+  blankState,
+  fillActive,
+  teacherTitle,
+} from "../src/systems/quests.js";
 
 const dir = await mkdtemp(path.join(tmpdir(), "pibo-class-"));
 process.env.PIBO_STORE_PATH = path.join(dir, "store.json");
@@ -367,5 +374,67 @@ const made = await call(klass, "POST", {
 }, teacherCookieAfter);
 assert.equal(made.statusCode, 200);
 assert.ok(made.body.students.some((student) => student.username === "pio"));
+
+const home = { room: "world", place: "island", flying: false, friendHere: false };
+const rolled = fillActive(blankState(), home, () => 0.15);
+assert.equal(rolled.active.length, 3);
+assert.equal(rolled.active.includes("area-island"), false);
+assert.equal(rolled.stars, 0);
+
+const started = {
+  stars: 0,
+  active: ["visit-art", "talk-animal", "play-arcade"],
+  done: [],
+};
+const questTalk = applyEvent(started, { kind: "talk-npc", npc: "fox" }, home, () => 0.4);
+assert.equal(questTalk.completed, "talk-animal");
+assert.equal(questTalk.state.stars, 1);
+assert.equal(questTalk.state.active.includes("talk-animal"), false);
+assert.equal(questTalk.state.active.length, 3);
+assert.equal(questTalk.state.done[0].id, "talk-animal");
+assert.equal(teacherTitle("visit-my-room"), "Visit My Room");
+
+const specific = applyEvent({
+  stars: 1,
+  active: ["talk-animal", "talk-fox", "visit-library"],
+  done: [],
+}, { kind: "talk-npc", npc: "fox" }, home, () => 0.5);
+assert.equal(specific.completed, "talk-fox");
+
+const indoors = applyContext(questTalk.state, { room: "art", place: "island", flying: false, friendHere: false }, () => 0.2);
+assert.equal(indoors.completed, "visit-art");
+assert.equal(indoors.state.stars, 2);
+
+const questSaved = await call(klass, "POST", {
+  action: "syncQuests",
+  stars: 2,
+  active: ["visit-market", "fly-sea", "open-map"],
+  done: [
+    { id: "talk-cat", at: "2026-12-01T10:00:00.000Z" },
+    { id: "not-a-quest", at: "2026-12-01T10:00:00.000Z" },
+    { id: "visit-art", at: "2026-12-01T10:05:00.000Z" },
+  ],
+}, studentCookie);
+assert.equal(questSaved.statusCode, 200, questSaved.body?.error);
+assert.equal(questSaved.body.stars, 2);
+assert.deepEqual(questSaved.body.active, ["visit-market", "fly-sea", "open-map"]);
+assert.equal(questSaved.body.done.some((item) => item.id === "not-a-quest"), false);
+assert.equal(questSaved.body.done.some((item) => item.id === "visit-art"), true);
+
+const again = await call(klass, "POST", {
+  action: "syncQuests",
+  stars: 1,
+  active: ["talk-dog"],
+  done: [{ id: "play-arcade", at: "2026-12-02T10:00:00.000Z" }],
+}, studentCookie);
+assert.equal(again.body.stars, 2);
+assert.deepEqual(again.body.active, ["visit-market", "fly-sea", "open-map"]);
+assert.equal(again.body.done.some((item) => item.id === "play-arcade"), true);
+
+const after = await call(klass, "POST", { action: "detail", worldId: created.body.world.id }, teacherCookieAfter);
+const novaAfter = after.body.students.find((student) => student.username === "nova");
+assert.equal(novaAfter.stars, 2);
+assert.equal(novaAfter.quests.some((item) => item.id === "visit-art"), true);
+assert.equal(novaAfter.passHash, undefined);
 
 console.log("class checks ok");
