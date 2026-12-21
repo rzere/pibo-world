@@ -11,6 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { demoSeed } from "./_seed.js";
 import { ensureOwnerTeacher } from "./_teacher.js";
+import { ensureActivity } from "./_activity.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BLOB_PATH = "pibo-class-store.json";
@@ -101,6 +102,7 @@ function normalize(data) {
   data.sessions ||= [];
   data.revokedSessions ||= [];
   data.version = 1;
+  for (const student of data.students) ensureActivity(student);
   ensureOwnerTeacher(data);
   return data;
 }

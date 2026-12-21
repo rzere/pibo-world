@@ -33,6 +33,101 @@ function tally(student, lessons) {
   }
 }
 
+function paintDemoIsland(students) {
+  const byId = Object.fromEntries(students.map((student) => [student.id, student]));
+  const lina = byId.s_lina;
+  lina.sessionLog = [
+    { at: "2026-11-24T10:00:00.000Z" },
+    { at: "2026-11-26T15:12:00.000Z" },
+  ];
+  lina.visits = [
+    { at: "2026-11-26T15:12:00.000Z", place: "home-island", x: 1.68, z: 3.95 },
+    { at: "2026-11-26T15:16:00.000Z", place: "my-room", x: -0.93, z: 2.06 },
+    { at: "2026-11-26T15:22:00.000Z", place: "home-island", x: -0.4, z: 1.4 },
+    { at: "2026-11-26T15:28:00.000Z", place: "library", x: -0.33, z: -3.05 },
+  ];
+  lina.moves = [
+    { at: "2026-11-26T15:12:00.000Z", place: "home-island", x: 1.68, z: 3.95 },
+    { at: "2026-11-26T15:14:00.000Z", place: "home-island", x: 0.2, z: 2.8 },
+    { at: "2026-11-26T15:16:00.000Z", place: "my-room", x: -0.93, z: 2.06 },
+    { at: "2026-11-26T15:22:00.000Z", place: "home-island", x: -1.4, z: 0.4 },
+    { at: "2026-11-26T15:25:00.000Z", place: "home-island", x: -0.8, z: -1.6 },
+    { at: "2026-11-26T15:28:00.000Z", place: "library", x: -0.33, z: -3.05 },
+  ];
+  lina.talks = [
+    { at: "2026-11-26T15:20:00.000Z", animal: "Cat", animalId: "cat", text: "" },
+    { at: "2026-11-26T15:20:00.000Z", animal: "Cat", animalId: "cat", text: "Hello! I like apples." },
+  ];
+  lina.arcade = [];
+  lina.presence = { at: "2026-11-26T15:40:00.000Z", place: "library", x: -0.33, z: -3.05, flying: false };
+
+  const omar = byId.s_omar;
+  omar.sessionLog = [{ at: "2026-11-26T13:50:00.000Z" }];
+  omar.visits = [
+    { at: "2026-11-26T13:50:00.000Z", place: "home-island", x: 1.68, z: 3.95 },
+    { at: "2026-11-26T13:56:00.000Z", place: "market", x: 8.86, z: -0.8 },
+    { at: "2026-11-26T14:04:00.000Z", place: "sea", x: -4.2, z: -2.4 },
+    { at: "2026-11-26T14:06:00.000Z", place: "arcade-islet", x: -12.4, z: -6.1 },
+    { at: "2026-11-26T14:08:00.000Z", place: "arcade", x: -12.7, z: -6.2 },
+  ];
+  omar.moves = [
+    { at: "2026-11-26T13:50:00.000Z", place: "home-island", x: 1.68, z: 3.95 },
+    { at: "2026-11-26T13:54:00.000Z", place: "home-island", x: 5.4, z: 1.1 },
+    { at: "2026-11-26T13:56:00.000Z", place: "market", x: 8.86, z: -0.8 },
+    { at: "2026-11-26T14:04:00.000Z", place: "sea", x: -4.2, z: -2.4 },
+    { at: "2026-11-26T14:06:00.000Z", place: "arcade-islet", x: -12.4, z: -6.1 },
+    { at: "2026-11-26T14:08:00.000Z", place: "arcade", x: -12.7, z: -6.2 },
+  ];
+  omar.talks = [
+    { at: "2026-11-26T14:02:00.000Z", animal: "Dog", animalId: "dog", text: "I likes milk." },
+  ];
+  omar.arcade = [
+    { at: "2026-11-26T14:08:00.000Z", kind: "play", title: "Rice hunt" },
+    { at: "2026-11-26T14:10:00.000Z", kind: "save", title: "Rice hunt" },
+  ];
+  omar.presence = { at: "2026-11-26T14:10:00.000Z", place: "arcade", x: -12.7, z: -6.2, flying: false };
+
+  const mei = byId.s_mei;
+  mei.sessionLog = [{ at: "2026-11-25T15:50:00.000Z" }];
+  mei.visits = [
+    { at: "2026-11-25T15:50:00.000Z", place: "home-island", x: 1.68, z: 3.95 },
+    { at: "2026-11-25T15:55:00.000Z", place: "art-room", x: 4.05, z: -2.93 },
+    { at: "2026-11-25T16:00:00.000Z", place: "sea", x: 7.2, z: -4.8 },
+    { at: "2026-11-25T16:02:00.000Z", place: "lighthouse-islet", x: 11.6, z: -6.6 },
+    { at: "2026-11-25T16:04:00.000Z", place: "lighthouse", x: 12, z: -6.8 },
+  ];
+  mei.moves = [
+    { at: "2026-11-25T15:50:00.000Z", place: "home-island", x: 1.68, z: 3.95 },
+    { at: "2026-11-25T15:55:00.000Z", place: "art-room", x: 4.05, z: -2.93 },
+    { at: "2026-11-25T16:00:00.000Z", place: "sea", x: 7.2, z: -4.8 },
+    { at: "2026-11-25T16:02:00.000Z", place: "lighthouse-islet", x: 11.6, z: -6.6 },
+    { at: "2026-11-25T16:04:00.000Z", place: "lighthouse", x: 12, z: -6.8 },
+  ];
+  mei.talks = [
+    { at: "2026-11-25T16:01:00.000Z", animal: "Bunny", animalId: "bunny", text: "I like cookis." },
+  ];
+  mei.arcade = [];
+  mei.presence = { at: "2026-11-25T16:05:00.000Z", place: "lighthouse", x: 12, z: -6.8, flying: false };
+
+  const sam = byId.s_sam;
+  sam.sessionLog = [{ at: "2026-11-24T09:10:00.000Z" }];
+  sam.visits = [
+    { at: "2026-11-24T09:10:00.000Z", place: "home-island", x: 1.68, z: 3.95 },
+    { at: "2026-11-24T09:14:00.000Z", place: "home-island", x: 6.1, z: -3.2 },
+  ];
+  sam.moves = [
+    { at: "2026-11-24T09:10:00.000Z", place: "home-island", x: 1.68, z: 3.95 },
+    { at: "2026-11-24T09:12:00.000Z", place: "home-island", x: 3.8, z: 0.6 },
+    { at: "2026-11-24T09:14:00.000Z", place: "home-island", x: 6.1, z: -3.2 },
+  ];
+  sam.talks = [
+    { at: "2026-11-24T09:16:00.000Z", animal: "Dog", animalId: "dog", text: "I like rice." },
+    { at: "2026-11-24T09:18:00.000Z", animal: "Dog", animalId: "dog", text: "Hello!" },
+  ];
+  sam.arcade = [];
+  sam.presence = { at: "2026-11-24T09:20:00.000Z", place: "home-island", x: 6.1, z: -3.2, flying: false };
+}
+
 export function demoSeed() {
   const pass = hashPassword("demo-class");
   const lessons = [
@@ -309,6 +404,7 @@ export function demoSeed() {
   ];
 
   for (const student of students) tally(student, lessons);
+  paintDemoIsland(students);
 
   return {
     version: 1,

@@ -45,6 +45,10 @@ an email.
 - The teacher desk is `/teacher`. It holds the units (vocabulary, grammar,
   short texts), the class summary, and each student's time, sessions,
   stories, target words, and a log of grammar, spelling, and word mistakes.
+  From a class world the teacher can **Enter island** and see the students
+  in that world: names, last place, walking paths on the island picture,
+  animal conversations, English sentences, creations, arcade play, mistakes,
+  time active, sessions, and last seen. Students cannot open that view.
 - The unit marked **in the game** feeds the animal chats, the library
   stories, and the lighthouse idea prompts. The island UI itself is unchanged.
 
@@ -70,7 +74,9 @@ The class record is one JSON document.
 - **On Vercel**, create a Blob store and set `BLOB_READ_WRITE_TOKEN`.
   The class file is stored as a private blob (password hashes stay off the
   public web). Without that token the demo file can still be read, but new
-  worlds and new mistakes disappear when the function sleeps.
+  worlds, mistakes, and island activity disappear when the function sleeps.
+  Signed session cookies keep the teacher signed in across functions; they
+  do not make the class record permanent.
 - **On Vercel**, session cookies are signed with `PIBO_SESSION_SECRET` when
   that private value is set and at least 32 characters. Otherwise the signing
   key is derived from `ANTHROPIC_API_KEY` with HMAC-SHA256 and the message

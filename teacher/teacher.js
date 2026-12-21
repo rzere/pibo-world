@@ -1,7 +1,9 @@
+import { mapPercent, placeLabel } from "../src/class/places.js";
+
 const app = document.getElementById("app");
 const who = document.getElementById("who");
 
-const state = { me: null, detail: null };
+const state = { me: null, detail: null, island: null, islandTimer: 0, pickedStudent: "" };
 
 document.getElementById("sign-out").addEventListener("click", async () => {
   await fetch("/api/auth", {
@@ -29,12 +31,23 @@ async function boot() {
 }
 
 function route() {
+  stopIslandPoll();
   const params = new URLSearchParams(location.search);
   const worldId = params.get("world");
   const studentId = params.get("student");
+  const island = params.get("island");
+  document.body.classList.toggle("island-page", !!(worldId && island && !studentId));
   if (worldId && studentId) showStudent(worldId, studentId);
+  else if (worldId && island) showIsland(worldId);
   else if (worldId) showWorld(worldId);
   else showWorlds();
+}
+
+function stopIslandPoll() {
+  if (state.islandTimer) {
+    clearInterval(state.islandTimer);
+    state.islandTimer = 0;
+  }
 }
 
 function go(params) {
@@ -96,6 +109,11 @@ function formatActive(ms) {
   return rest ? `${hours} h ${rest} min` : `${hours} h`;
 }
 
+function countLabel(n, one, many) {
+  const value = Number(n) || 0;
+  return `${value} ${value === 1 ? one : many}`;
+}
+
 function formatWhen(iso) {
   if (!iso) return "Not yet";
   const date = new Date(iso);
@@ -136,7 +154,7 @@ function banner(demo) {
 
 function persistenceNote(mode) {
   if (mode !== "ephemeral") return null;
-  return el("div", "banner", "New classes will disappear when this server sleeps. Set BLOB_READ_WRITE_TOKEN so Vercel Blob keeps them. The README has the steps.");
+  return el("div", "banner", "New classes and student activity will disappear when this server sleeps. Set BLOB_READ_WRITE_TOKEN so Vercel Blob keeps them. The README has the steps.");
 }
 
 async function showWorlds() {
@@ -164,16 +182,23 @@ async function showWorlds() {
   const list = el("div", "world-list");
   if (!data.worlds.length) list.append(el("p", "lede", "No worlds yet. Create the first one."));
   for (const world of data.worlds) {
-    const button = el("button", "world-card");
-    button.type = "button";
+    const card = el("div", "world-card");
     const text = el("div");
     const title = el("b", null, world.name);
     if (world.demo) title.append(document.createTextNode(" "), el("span", "badge", "Demo"));
     text.append(title);
     text.append(el("span", null, `${world.level || "No level yet"} · ${world.students} students · ${world.lessons} units`));
-    button.append(text, el("span", "code-pill", world.code));
-    button.addEventListener("click", () => go({ world: world.id }));
-    list.append(button);
+    const side = el("div", "world-side");
+    side.append(el("span", "code-pill", world.code));
+    const open = el("button", "quiet", "Open class");
+    open.type = "button";
+    open.addEventListener("click", () => go({ world: world.id }));
+    const enter = el("button", "primary", "Enter island");
+    enter.type = "button";
+    enter.addEventListener("click", () => go({ world: world.id, island: "1" }));
+    side.append(open, enter);
+    card.append(text, side);
+    list.append(card);
   }
   listCard.append(list);
 
@@ -239,7 +264,12 @@ async function showWorld(worldId) {
   const heading = el("h1", null, world.name);
   if (world.demo) heading.append(document.createTextNode(" "), el("span", "badge", "Demo"));
   title.append(heading);
+  const enterIsland = el("button", "primary", "Enter island");
+  enterIsland.type = "button";
+  enterIsland.addEventListener("click", () => go({ world: world.id, island: "1" }));
+  title.append(enterIsland);
   page.append(title);
+  page.append(studentChips(world, students));
   if (world.description) page.append(el("p", "lede", world.description));
   if (world.demo) page.append(banner(true));
   const persist = persistenceNote(data.persistence);
@@ -450,7 +480,7 @@ function studentSection(world, students) {
     const table = el("table");
     const thead = el("thead");
     const head = el("tr");
-    for (const label of ["Student", "Time active", "Sessions", "Stories", "Mistakes", "Last seen"]) {
+    for (const label of ["Student", "Last place", "Time active", "Sessions", "Stories", "Mistakes", "Last seen"]) {
       head.append(el("th", null, label));
     }
     thead.append(head);
@@ -464,6 +494,7 @@ function studentSection(world, students) {
       name.append(strong, el("div", "meta", student.username));
       row.append(
         name,
+        el("td", null, student.presence?.place ? placeLabel(student.presence.place) : "Not on the island yet"),
         el("td", null, formatActive(student.activeMs)),
         el("td", null, String(student.sessions || 0)),
         el("td", null, String(stories)),
@@ -554,7 +585,7 @@ async function showStudent(worldId, studentId) {
   const title = el("h1", null, student.nickname);
   if (student.demo) title.append(document.createTextNode(" "), el("span", "badge", "Demo"));
   page.append(title);
-  page.append(el("p", "lede", `Username ${student.username} · joined ${formatWhen(student.createdAt)}`));
+  page.append(el("p", "lede", `${student.nickname} is in ${state.detail.world.name}. Username ${student.username} · joined ${formatWhen(student.createdAt)}`));
 
   const stats = el("div", "stats");
   const stories = (student.creations || []).filter((item) => item.kind === "story").length;
@@ -569,6 +600,10 @@ async function showStudent(worldId, studentId) {
     stats.append(tile);
   }
   page.append(stats);
+  page.append(islandTrail(state.detail.world, student));
+  page.append(timelineBlock(student));
+  page.append(talkBlock(student));
+  page.append(visitBlock(student));
   page.append(wordBars(student, lessons));
   page.append(grammarBlock(student));
   page.append(creationBlock(student));
@@ -684,4 +719,257 @@ function lineBlock(student) {
     card.append(block);
   }
   return card;
+}
+
+async function showIsland(worldId, quiet) {
+  if (!quiet) app.replaceChildren(el("p", "lede", "Opening the class island…"));
+  let data;
+  try {
+    data = await api("island", { worldId });
+  } catch (err) {
+    app.replaceChildren(el("p", "error", err.message));
+    return;
+  }
+  if (!data) return;
+  state.island = data;
+  if (!state.pickedStudent || !data.students.some((student) => student.id === state.pickedStudent)) {
+    state.pickedStudent = data.students[0]?.id || "";
+  }
+  renderIsland(data);
+  if (!state.islandTimer) {
+    state.islandTimer = setInterval(() => {
+      const params = new URLSearchParams(location.search);
+      if (params.get("world") === worldId && params.get("island") && !params.get("student")) {
+        showIsland(worldId, true);
+      }
+    }, 12000);
+  }
+}
+
+function renderIsland(data) {
+  const { world, students } = data;
+  const picked = students.find((student) => student.id === state.pickedStudent) || students[0] || null;
+  const page = el("div", "island-desk");
+  const back = el("a", "back", world.name);
+  back.href = `/teacher/?world=${encodeURIComponent(world.id)}`;
+  back.addEventListener("click", (event) => {
+    event.preventDefault();
+    go({ world: world.id });
+  });
+  page.append(back);
+  const title = el("div", "title-row");
+  const heading = el("h1", null, `${world.name} island`);
+  if (world.demo) heading.append(document.createTextNode(" "), el("span", "badge", "Demo"));
+  title.append(heading);
+  page.append(title);
+  page.append(el("p", "lede", `Students in this class world. Join code ${world.code}. Each name belongs only to ${world.name}.`));
+  page.append(studentChips(world, students, true));
+  if (world.demo) page.append(banner(true));
+  const persist = persistenceNote(data.persistence);
+  if (persist) page.append(persist);
+
+  const layout = el("div", "island-layout");
+  layout.append(islandMap(students, picked));
+  layout.append(islandRoster(world, students, picked));
+  page.append(layout);
+  if (picked) {
+    page.append(timelineBlock(picked, world));
+    page.append(talkBlock(picked));
+    page.append(visitBlock(picked));
+  }
+  app.replaceChildren(page);
+}
+
+function studentChips(world, students, pickOnIsland) {
+  const row = el("div", "chip-row student-chips");
+  if (!students.length) {
+    row.append(el("span", "meta", `No students in ${world.name} yet.`));
+    return row;
+  }
+  for (const student of students) {
+    const chip = el("button", "code-pill", student.nickname);
+    chip.type = "button";
+    chip.addEventListener("click", () => {
+      if (pickOnIsland) {
+        state.pickedStudent = student.id;
+        renderIsland(state.island);
+      } else {
+        go({ world: world.id, student: student.id });
+      }
+    });
+    row.append(chip);
+  }
+  return row;
+}
+
+function islandMap(students, picked) {
+  const card = el("section", "card island-map-card");
+  card.append(el("h2", null, "Where they are"));
+  card.append(el("p", "lede", "Last recorded place for each student. Pick a name to see the path they walked."));
+  const map = el("div", "island-map");
+  const img = el("img");
+  img.src = "../assets/paria-island/reference-full-composite.png";
+  img.alt = "Class island";
+  map.append(img);
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "island-paths");
+  svg.setAttribute("viewBox", "0 0 100 100");
+  svg.setAttribute("preserveAspectRatio", "none");
+  if (picked?.moves?.length) {
+    const points = picked.moves.map((move) => {
+      const pos = mapPercent(move.x, move.z);
+      return `${pos.left},${pos.top}`;
+    }).join(" ");
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+    line.setAttribute("points", points);
+    line.setAttribute("class", "island-path");
+    svg.append(line);
+  }
+  map.append(svg);
+  const placed = [];
+  for (const student of students) {
+    const at = student.presence;
+    if (!at) continue;
+    const pos = mapPercent(at.x, at.z);
+    let top = pos.top;
+    while (placed.some((item) => Math.hypot(item.left - pos.left, item.top - top) < 8)) top += 7;
+    placed.push({ left: pos.left, top });
+    const pin = el("button", `island-pin${picked?.id === student.id ? " is-picked" : ""}`);
+    pin.type = "button";
+    pin.style.left = `${pos.left}%`;
+    pin.style.top = `${top}%`;
+    pin.append(el("b", null, student.nickname));
+    pin.title = `${student.nickname} · ${placeLabel(at.place)}`;
+    pin.addEventListener("click", () => {
+      state.pickedStudent = student.id;
+      renderIsland(state.island);
+    });
+    map.append(pin);
+  }
+  card.append(map);
+  if (!students.some((student) => student.presence)) {
+    card.append(el("p", "lede", "No island positions yet. They appear after a student walks the island."));
+  }
+  return card;
+}
+
+function islandRoster(world, students, picked) {
+  const card = el("section", "card");
+  card.append(el("h2", null, "Students in this world"));
+  if (!students.length) {
+    card.append(el("p", "lede", "No students have joined this class world yet."));
+    return card;
+  }
+  const list = el("div", "island-roster");
+  for (const student of students) {
+    const card = el("div", `roster-card${picked?.id === student.id ? " is-picked" : ""}`);
+    const name = el("b", null, student.nickname);
+    if (student.demo) name.append(document.createTextNode(" "), el("span", "badge", "Demo"));
+    card.append(name);
+    card.append(el("span", "meta", `${student.username} · ${world.name}`));
+    const place = student.presence?.place ? placeLabel(student.presence.place) : "No island visit yet";
+    card.append(el("span", null, `${place} · last seen ${formatWhen(student.lastSeenAt)}`));
+    card.append(el("span", "meta", `${formatActive(student.activeMs)} active · ${countLabel(student.sessions, "session", "sessions")} · ${countLabel((student.talks || []).length, "animal talk", "animal talks")} · ${countLabel((student.mistakes || []).length, "mistake", "mistakes")}`));
+    const actions = el("div", "row-actions");
+    const pick = el("button", "quiet", "Show path");
+    pick.type = "button";
+    pick.addEventListener("click", () => {
+      state.pickedStudent = student.id;
+      renderIsland(state.island);
+    });
+    const open = el("button", "quiet", "Open full record");
+    open.type = "button";
+    open.addEventListener("click", () => go({ world: world.id, student: student.id }));
+    actions.append(pick, open);
+    card.append(actions);
+    list.append(card);
+  }
+  card.append(list);
+  return card;
+}
+
+function islandTrail(world, student) {
+  const card = el("section", "card section");
+  card.append(el("h2", null, "Island path"));
+  card.append(el("p", "lede", `${student.nickname} is in ${world.name}.`));
+  card.append(islandMap([student], student).querySelector(".island-map"));
+  const open = el("button", "quiet", "See everyone on this island");
+  open.type = "button";
+  open.addEventListener("click", () => go({ world: world.id, island: "1" }));
+  card.append(open);
+  return card;
+}
+
+function timelineBlock(student, world) {
+  const card = el("section", "card section");
+  card.id = "timeline";
+  card.append(el("h2", null, `${student.nickname}'s activity`));
+  if (world) card.append(el("p", "lede", `Class world: ${world.name}`));
+  const items = student.timeline || [];
+  if (!items.length) {
+    card.append(el("p", "lede", "No recorded moves or conversations yet."));
+    return card;
+  }
+  const list = el("div", "timeline");
+  for (const item of items) {
+    const row = el("article", `timeline-item ${item.kind}`);
+    row.append(el("div", "meta", `${formatWhen(item.at)} · ${kindName(item.kind)}`));
+    row.append(el("b", null, item.label));
+    if (item.detail) row.append(el("p", "quote", item.detail));
+    list.append(row);
+  }
+  card.append(list);
+  return card;
+}
+
+function talkBlock(student) {
+  const card = el("section", "card section");
+  card.append(el("h2", null, "Conversations with animals"));
+  const items = student.talks || [];
+  if (!items.length) {
+    card.append(el("p", "lede", "No animal conversations recorded yet."));
+    return card;
+  }
+  for (const item of items) {
+    const block = el("article", "line");
+    block.append(el("div", "meta", `${formatWhen(item.at)} · ${item.animal}`));
+    block.append(el("p", "quote", item.text || `Opened a talk with ${item.animal}.`));
+    card.append(block);
+  }
+  return card;
+}
+
+function visitBlock(student) {
+  const card = el("section", "card section");
+  card.append(el("h2", null, "Places visited"));
+  const items = student.visits || [];
+  if (!items.length) {
+    card.append(el("p", "lede", "No visits recorded yet."));
+    return card;
+  }
+  const list = el("ul", "plain");
+  for (const item of items) {
+    list.append(el("li", null, `${formatWhen(item.at)} · ${placeLabel(item.place)}`));
+  }
+  card.append(list);
+  if ((student.arcade || []).length) {
+    card.append(el("h3", null, "Arcade"));
+    const arcade = el("ul", "plain");
+    for (const item of student.arcade) {
+      arcade.append(el("li", null, `${formatWhen(item.at)} · ${item.kind === "save" ? "Saved" : "Played"}${item.title ? ` · ${item.title}` : ""}`));
+    }
+    card.append(arcade);
+  }
+  return card;
+}
+
+function kindName(kind) {
+  if (kind === "visit") return "Visit";
+  if (kind === "talk") return "Animal talk";
+  if (kind === "english") return "English";
+  if (kind === "creation") return "Creation";
+  if (kind === "mistake") return "Mistake";
+  if (kind === "arcade") return "Arcade";
+  if (kind === "session") return "Session";
+  return "Activity";
 }

@@ -19,6 +19,7 @@ import { newId, readStore, update } from "./_store.js";
 import { packFromLesson } from "../src/class/lessonPack.js";
 import { cleanCode, cleanDisplayName, cleanUsername, validUsername } from "../src/class/codes.js";
 import { isOwnerTeacher } from "./_teacher.js";
+import { emptyActivity } from "./_activity.js";
 import { isRevokedSession, mintSession, readSignedSession, revokeSession } from "./_session.js";
 
 function send(res, status, body, cookie) {
@@ -176,6 +177,7 @@ async function route(req, res) {
         lines: [],
         creations: [],
         mistakes: [],
+        ...emptyActivity(),
       };
       data.students.push(student);
       const token = openSession(data, "student", student.id);

@@ -24,6 +24,7 @@ html, body {
 body { padding-bottom: 64px; }
 
 button, input, textarea { font: inherit; color: inherit; }
+button { white-space: nowrap; }
 
 .top {
   position: sticky;
@@ -61,7 +62,13 @@ button, input, textarea { font: inherit; color: inherit; }
   text-transform: uppercase;
 }
 
-.who { display: flex; align-items: center; gap: 12px; color: var(--ink-soft); }
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-soft);
+  flex: 0 0 auto;
+}
 
 #sign-out, .quiet, .ghost {
   padding: 8px 12px;
@@ -69,6 +76,11 @@ button, input, textarea { font: inherit; color: inherit; }
   border: 2px solid var(--line);
   border-radius: 999px;
   cursor: pointer;
+}
+
+#sign-out {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 #sign-out:hover, .quiet:hover, .ghost:hover { border-color: #5c4a3e; }
@@ -122,12 +134,12 @@ h2 { margin: 0 0 12px; font-size: 22px; }
   background: #fff;
   border: 2px solid var(--line);
   border-radius: 18px;
-  cursor: pointer;
 }
 
 .world-card:hover { border-color: var(--coral); }
 .world-card b { display: block; font-size: 18px; }
 .world-card span { color: var(--ink-soft); font-size: 14px; }
+.world-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .code-pill {
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -168,6 +180,9 @@ textarea.field-input { resize: vertical; min-height: 88px; }
   gap: 8px;
   align-items: center;
 }
+
+.student-chips { margin: 10px 0 4px; }
+.student-chips .code-pill { cursor: pointer; border: 0; }
 
 .title-row { justify-content: space-between; margin-bottom: 12px; }
 .back {
@@ -286,8 +301,107 @@ tr.student:hover { background: #fff4ec; }
 .error { color: #b4543c; min-height: 1.2em; }
 .ok { color: #3d6a43; }
 
+body.island-page main { width: min(1240px, calc(100% - 32px)); }
+
+.island-layout {
+  display: grid;
+  grid-template-columns: 1.45fr 0.85fr;
+  gap: 16px;
+  margin-top: 16px;
+  align-items: start;
+}
+
+.island-map {
+  position: relative;
+  margin-top: 12px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid var(--line);
+  background: #9fd4ef;
+}
+
+.island-map img { display: block; width: 100%; height: auto; }
+
+.island-paths {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.island-path {
+  fill: none;
+  stroke: #ef7d5a;
+  stroke-width: 0.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.island-pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 4px 8px;
+  border: 2px solid #5c4a3e;
+  border-radius: 999px;
+  background: #fffaf3;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+  box-shadow: 0 4px 10px rgba(90, 60, 40, 0.16);
+}
+
+.island-pin.is-picked { background: #ffe3d6; }
+
+.island-roster { display: flex; flex-direction: column; gap: 10px; }
+
+.roster-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  padding: 12px;
+  text-align: left;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  cursor: pointer;
+}
+
+.roster-card.is-picked { border-color: var(--coral); background: #fff4ec; }
+
+.timeline { display: flex; flex-direction: column; gap: 8px; }
+
+.timeline-item {
+  padding: 10px 12px;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+}
+
+.timeline-item.mistake { border-color: #f0b0a0; }
+.timeline-item.talk { border-color: #9ec9e8; }
+.timeline-item.visit { border-color: #b7d9a8; }
+
 @media (max-width: 860px) {
-  .layout, .summary, .stats { grid-template-columns: 1fr; }
+  .layout, .summary, .stats, .island-layout { grid-template-columns: 1fr; }
   .code-box { flex-direction: column; align-items: flex-start; }
   h1 { font-size: 28px; }
+  .world-card { flex-direction: column; align-items: flex-start; }
+  .world-side { align-items: flex-start; }
+  .top {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .brand {
+    min-width: 0;
+    gap: 8px;
+    font-size: 17px;
+  }
+  .brand img { width: 38px; height: 38px; }
+  .brand span { white-space: nowrap; }
+  .who { gap: 8px; }
+  #sign-out { padding: 7px 11px; }
 }
